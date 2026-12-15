@@ -1,0 +1,1339 @@
+========= /home/anjun/ai-studio/apps/ComfyUI/.venv/lib/python3.12/site-packages/comfyui_workflow_templates_json/templates ==========
+
+--- api_ltx2_5_flf2v.json ---
+节点数: 4
+节点: SaveVideo | 参数: ['video/LTX-2.5_flf2v', 'auto', 'auto']
+节点: LoadImage | 参数: ['porsche_car_01.png', 'image']
+节点: LoadImage | 参数: ['porsche_car_02.png', 'image']
+节点: LtxApi25ImageToVideo | 参数: ['LTX-2.5 (Pro)', '5', '1280x720', '25', True, 'The camera opens on a WIDE SHOT of a matte grey Porsche sports car in a minimalist concrete showroom, its sleek silhouette reflected in the polished floor, soft overhead light washing evenly over the bodywork. The car stands motionless, sculpted wheel arches and dark alloy wheels catching the light, t
+
+--- api_ltx2_5_i2v.json ---
+节点数: 3
+节点: SaveVideo | 参数: ['video/LTX-2.5_i2v', 'auto', 'auto']
+节点: LoadImage | 参数: ['space_battle.png', 'image']
+节点: LtxApi25ImageToVideo | 参数: ['LTX-2.5 (Fast)', '8', '1920x1080', '25', True, 'Use the provided start image as the first frame. EPIC WIDE SHOT: a line of warships exchanges heavy fire with an enemy fleet in high orbit, massive beams of light crossing between the formations, each hit blooming into a burst of fire on the hulls, debris drifting between the ships. The ships fire i
+
+--- api_ltx2_5_t2v.json ---
+节点数: 2
+节点: SaveVideo | 参数: ['video/LTX-2.5_t2v', 'auto', 'auto']
+节点: LtxApi25TextToVideo | 参数: ['LTX-2.5 (Pro)', '5', '1280x720', '25', True, 'CLOSE-UP: A man in a rumpled shirt stands by an apartment window at night, phone pressed to his ear, the city lights blurring beyond the glass, his own reflection ghosting beside him. He listens for a long moment, then says quietly, "I know I should have called." He pauses, rubs his forehead, and cont
+
+--- video_ltx2_5_flf2v.json ---
+节点数: 7
+节点: LoadImage | 参数: ['robot_hand_energy.png', 'image']
+节点: SaveVideo | 参数: ['video/ltx2.5_flf2v', 'auto', 'auto']
+节点: cf70afc4-5a03-47ce-8210-734b1de6c6bc | 参数: ["Use the provided start image as the first frame and the provided end image as the final frame anchor. The video opens on the back of the robotic hand, four fingers slightly curled, joints glowing faintly in the darkness, a low electrical hum filling the space. The hand rotates slowly at the wrist, turning from the back view toward the palm side, 
+节点: MarkdownNote | 参数: ["# LTX-2.5\n\nLTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.\n\n**Key highlights:**\n\n- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industr
+节点: MarkdownNote | 参数: ["Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)\n- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)\n\n**Input Assets** \n\n- [robot_hand.png](https://raw.githubusercontent.com/Comfy-Org/workflow_te
+节点: MarkdownNote | 参数: ['Before you download all the models, please make sure you have granted access to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) first.']
+节点: LoadImage | 参数: ['robot_hand.png', 'image']
+模型文件:
+  # LTX-2.5
+
+LTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.
+
+**Key highlights:**
+
+- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industry-leading pixel quality
+- **Diffusion Video Decoder** : sharper faces, legible text, fewer smears in fast motion
+- **Native multishot** : one generation yields multiple connected shots holding character, environment, lighting, voice, and style across cuts
+- **Custom Gemma 4 12B text encoder** : retains multiple subjects, actions, lighting, detail, and camera direction across complex prompts
+- **Dedicated Prompt Enhancer** *(optional)* : a lightweight model that expands short prompts into rich cinematic instructions
+- **Auto Duration** : predicts the right clip length from the described action before diffusion begins
+- **Better distilled model** : carries far more quality, prompt adherence, and motion into a smaller, faster variant
+- Carried over from LTX-2.3: native 4K, synchronized audio-video
+
+Official model & files: https://huggingface.co/Lightricks/LTX-2.5
+## What this workflow does
+
+This **First & Last Frame** workflow interpolates between two images. Load a first and a last frame, and the model generates the connected shots in between : holding character, environment, lighting, and style across the transition, with synchronized audio.
+
+## Subgraph parameters
+
+The **First & Last Frame to Video (LTX-2.5)** node is a subgraph. Click the **Enter subgraph** button at the bottom of the node to open its internal graph, where you can inspect and fine-tune every step of the pipeline (conditioning, sampler, CFG guider, VAE decode, and more).
+
+| Parameter | What it does |
+|---|---|
+| first_frame | Starting image of the transition (load your own image in **Load First Frame**) |
+| last_frame | Ending image of the transition (load your own image in **Load Last Frame**) |
+| prompt | Text prompt describing the motion, scene, lighting, camera, and style |
+| prompt_enhance | *(Optional, off by default)* Toggle the built-in Prompt Enhancer, which expands short prompts into rich cinematic instructions. Requires the separate prompt enhancer model (~10 GB) below and adds ~1-2 min of generation time |
+| duration | Clip length in seconds (Auto Duration can predict it from the action) |
+| width / height | Output resolution in pixels (e.g. 1280×720) |
+| seed | Random seed : set a fixed value to reproduce the same result |
+| frame_rate | Frames per second |
+| unet_name | Main model: LTX-2.5 distilled transformer (ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors) |
+| video_vae | Video VAE used for decoding (ltx-2.5-video-vae-bf16.safetensors) |
+| audio_vae | Audio VAE that produces synchronized audio (ltx-2.5-audio-vae-bf16.safetensors) |
+| clip_name | Text encoder: custom Gemma 4 12B with projection (gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors) |
+| prompt_enhance_model | Model checkpoint used by the Prompt Enhancer |
+
+## How to use
+
+1. Download the models listed in **Note: Model Links** and place them in ComfyUI's `models/` folder (the prompt enhancer model is optional - skip it unless you enable **prompt_enhance**)
+2. Replace the images in **Load First Frame** and **Load Last Frame** with your own start/end frames
+3. Write a prompt describing the transition, optionally toggle **prompt_enhance** for short prompts
+4. Set **duration** / **width** / **height** / **frame_rate** (defaults work well) and hit **Queue**
+5. To dive deeper, click **Enter subgraph** at the bottom of the main node : every internal step (conditioning, sampler, CFG, VAE decode) can be edited there
+
+  Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)
+
+## Model Links
+
+- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)
+- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)
+
+**Input Assets** 
+
+- [robot_hand.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/robot_hand.png) — required workflow input (`input/robot_hand.png`)
+- [robot_hand_energy.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/robot_hand_energy.png) — required workflow input (`input/robot_hand_energy.png`)
+
+**diffusion_models**
+
+- [ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors)
+
+**vae**
+
+- [ltx-2.5-video-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors)
+- [ltx-2.5-audio-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors)
+
+**text_encoders**
+
+- [gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors)
+- [gemma4_e2b_it_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors) (4.84 GB) — *optional, only needed when **prompt_enhance** is enabled*
+
+
+## Model Storage Location
+
+```
+📂 ComfyUI/
+├── 📂 models/
+│   ├── 📂 diffusion_models/
+│   │   └── ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+│   ├── 📂 vae/
+│   │   ├── ltx-2.5-video-vae-bf16.safetensors
+│   │   └── ltx-2.5-audio-vae-bf16.safetensors
+│   └── 📂 text_encoders/
+│       ├── gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+│       └── gemma4_e2b_it_int8_convrot.safetensors
+```
+
+## Report Issue
+
+Note: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).
+
+1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).
+2. **Portable**: run `update/update_comfyui.bat`.
+3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.
+4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.
+
+- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)
+- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)
+- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)
+
+  gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors
+  ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  ltx-2.5-audio-vae-bf16.safetensors
+  ltx-2.5-video-vae-bf16.safetensors
+
+--- video_ltx2_5_i2v.json ---
+节点数: 8
+节点: LoadImage | 参数: ['neon_cyborg_portrait.png', 'image']
+节点: SaveVideo | 参数: ['video/LTX-2.5_i2v', 'auto', 'auto']
+节点: 6e397a2b-68f7-48f6-8930-f3a5491a163c | 参数: ['Use the provided start image as the first frame. The cybernetic figure slowly turns his head to the right, his glowing blue eyes scanning the horizon, mechanical joints in his neck whirring faintly. The camera follows his gaze, panning across the rooftop to reveal the city beyond: a river of light winding between dark towers, a flying vehicle gli
+节点: MarkdownNote | 参数: ["# LTX-2.5\n\nLTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.\n\n**Key highlights:**\n\n- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industr
+节点: MarkdownNote | 参数: ["Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)\n- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)\n\n**Input Asset** \n\n- [neon_cyborg_portrait.png](https://raw.githubusercontent.com/Comfy-Org/wo
+节点: MarkdownNote | 参数: ['| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 1.0 | 16:9 | 1376 x 768 |\n| 1.2 | 16:9 | 1504 x 832 |\
+节点: ResolutionSelector | 参数: ['16:9 (Widescreen)', 0.9, 32]
+节点: MarkdownNote | 参数: ['Before you download all the models, please make sure you have granted access to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) first.']
+模型文件:
+  # LTX-2.5
+
+LTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.
+
+**Key highlights:**
+
+- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industry-leading pixel quality
+- **Diffusion Video Decoder** : sharper faces, legible text, fewer smears in fast motion
+- **Native multishot** : one generation yields multiple connected shots holding character, environment, lighting, voice, and style across cuts
+- **Custom Gemma 4 12B text encoder** : retains multiple subjects, actions, lighting, detail, and camera direction across complex prompts
+- **Dedicated Prompt Enhancer** *(optional)* : a lightweight model that expands short prompts into rich cinematic instructions
+- **Auto Duration** : predicts the right clip length from the described action before diffusion begins
+- **Better distilled model** : carries far more quality, prompt adherence, and motion into a smaller, faster variant
+- Carried over from LTX-2.3: native 4K, synchronized audio-video
+
+Official model & files: https://huggingface.co/Lightricks/LTX-2.5
+## What this workflow does
+
+This **Image-to-Video** workflow animates a first frame into a video. Load a starting image, describe the motion in the prompt, and the model continues the scene while holding character, lighting, and style : with synchronized audio.
+
+## Subgraph parameters
+
+The **Image to Video (LTX-2.5)** node is a subgraph. Click the **Enter subgraph** button at the bottom of the node to open its internal graph, where you can inspect and fine-tune every step of the pipeline (conditioning, sampler, CFG guider, VAE decode, and more).
+
+| Parameter | What it does |
+|---|---|
+| first_frame | Starting image that the video continues from (load your own image in **Load First Frame**) |
+| prompt | Text prompt describing the motion, scene, lighting, camera, and style |
+| prompt_enhance | *(Optional, off by default)* Toggle the built-in Prompt Enhancer, which expands short prompts into rich cinematic instructions. Requires the separate prompt enhancer model (~10 GB) below and adds ~1-2 min of generation time |
+| duration | Clip length in seconds (Auto Duration can predict it from the action) |
+| width / height | Output resolution in pixels (e.g. 1280×720) |
+| seed | Random seed : set a fixed value to reproduce the same result |
+| frame_rate | Frames per second |
+| unet_name | Main model: LTX-2.5 distilled transformer (ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors) |
+| video_vae | Video VAE used for decoding (ltx-2.5-video-vae-bf16.safetensors) |
+| audio_vae | Audio VAE that produces synchronized audio (ltx-2.5-audio-vae-bf16.safetensors) |
+| clip_name | Text encoder: custom Gemma 4 12B with projection (gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors) |
+| upscale_model | Latent upscaler applied before decoding for higher-fidelity output |
+| prompt_enhance_model | Model checkpoint used by the Prompt Enhancer |
+
+## How to use
+
+1. Download the models listed in **Note: Model Links** and place them in ComfyUI's `models/` folder (the prompt enhancer model is optional - skip it unless you enable **prompt_enhance**)
+2. Replace the image in **Load First Frame** with your own starting frame
+3. Write a prompt describing the motion, optionally toggle **prompt_enhance** for short prompts
+4. Set **duration** / **width** / **height** / **frame_rate** (defaults work well) and hit **Queue**
+5. To dive deeper, click **Enter subgraph** at the bottom of the main node : every internal step (conditioning, sampler, CFG, VAE decode) can be edited there
+
+  Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)
+
+## Model Links
+
+- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)
+- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)
+
+**Input Asset** 
+
+- [neon_cyborg_portrait.png](https://raw.githubusercontent.com/Comfy-Org/workflow_templates/refs/heads/main/input/neon_cyborg_portrait.png) — required workflow input (`input/neon_cyborg_portrait.png`)
+
+**text_encoders**
+
+- [gemma4_e2b_it_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors) (4.84 GB) — *optional, only needed when **prompt_enhance** is enabled*
+- [gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors)
+
+**diffusion_models**
+
+- [ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors)
+
+**vae**
+
+- [ltx-2.5-video-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors)
+- [ltx-2.5-audio-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors)
+
+**latent_upscale_models**
+
+- [ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors)
+
+
+## Model Storage Location
+
+```
+📂 ComfyUI/
+├── 📂 models/
+│   ├── 📂 text_encoders/
+│   │   ├── gemma4_e2b_it_int8_convrot.safetensors
+│   │   └── gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+│   ├── 📂 diffusion_models/
+│   │   └── ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+│   ├── 📂 vae/
+│   │   ├── ltx-2.5-video-vae-bf16.safetensors
+│   │   └── ltx-2.5-audio-vae-bf16.safetensors
+│   └── 📂 latent_upscale_models/
+│       └── ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+```
+
+## Report Issue
+
+Note: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).
+
+1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).
+2. **Portable**: run `update/update_comfyui.bat`.
+3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.
+4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.
+
+- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)
+- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)
+- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)
+
+  gemma-3-12b-it-qat-q4_0-unquantized_readout_proj/model/model.safetensors
+  gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors
+  ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  ltx-2.5-audio-vae-bf16.safetensors
+  ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+  ltx-2.5-video-vae-bf16.safetensors
+  ltx-av-step-1751000_vocoder_24K.safetensors
+
+--- video_ltx2_5_t2v.json ---
+节点数: 7
+节点: SaveVideo | 参数: ['video/LTX_2.5_t2v', 'auto', 'auto']
+节点: 8b4f085c-1bb3-4ecd-aeed-603a8d6d3970 | 参数: ['A close-up of an Arctic hunter\'s face, his eyes fixed straight ahead, narrowed and locked on something in the far distance directly in front of him, frost dusting his dark beard, one hand slowly reaching toward the rifle slung on his back, his breath quick and shallow, the tension in his jaw visible even through the scarf. The camera slowly pull
+节点: MarkdownNote | 参数: ["# LTX-2.5\n\nLTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.\n\n**Key highlights:**\n\n- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industr
+节点: MarkdownNote | 参数: ["Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)\n- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)\n\n**text_encoders**\n\n- [gemma4_e2b_it_int8_convrot.safetensors](https://huggingface.co/Comfy-Or
+节点: ResolutionSelector | 参数: ['16:9 (Widescreen)', 0.9, 32]
+节点: MarkdownNote | 参数: ['| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 1.0 | 16:9 | 1376 x 768 |\n| 1.2 | 16:9 | 1504 x 832 |\
+节点: MarkdownNote | 参数: ['Before you download all the models, please make sure you have granted access to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5) first.']
+模型文件:
+  # LTX-2.5
+
+LTX-2.5 is Lightricks' open video generation model : fast, local-first, and built for production. Run it locally, fine-tune it for your own use case, or integrate it into your pipeline.
+
+**Key highlights:**
+
+- **Pixel Diffusion** : keyframes-first generation that builds every scene on a grid of high-fidelity keyframes for industry-leading pixel quality
+- **Diffusion Video Decoder** : sharper faces, legible text, fewer smears in fast motion
+- **Native multishot** : one generation yields multiple connected shots holding character, environment, lighting, voice, and style across cuts
+- **Custom Gemma 4 12B text encoder** : retains multiple subjects, actions, lighting, detail, and camera direction across complex prompts
+- **Dedicated Prompt Enhancer** *(optional)* : a lightweight model that expands short prompts into rich cinematic instructions
+- **Auto Duration** : predicts the right clip length from the described action before diffusion begins
+- **Better distilled model** : carries far more quality, prompt adherence, and motion into a smaller, faster variant
+- Carried over from LTX-2.3: native 4K, synchronized audio-video
+
+Official model & files: https://huggingface.co/Lightricks/LTX-2.5
+## What this workflow does
+
+This **Text-to-Video** workflow generates a video directly from a text prompt. Write your prompt, optionally enable the Prompt Enhancer, and the model renders a clip with cinematic pixel quality and synchronized audio.
+
+## Subgraph parameters
+
+The **Text to Video (LTX-2.5)** node is a subgraph. Click the **Enter subgraph** button at the bottom of the node to open its internal graph, where you can inspect and fine-tune every step of the pipeline (conditioning, sampler, CFG guider, VAE decode, and more).
+
+| Parameter | What it does |
+|---|---|
+| prompt | Text prompt describing the scene, action, lighting, camera, and style |
+| prompt_enhance | *(Optional, off by default)* Toggle the built-in Prompt Enhancer, which expands short prompts into rich cinematic instructions. Requires the separate prompt enhancer model (~10 GB) below and adds ~1-2 min of generation time |
+| duration | Clip length in seconds (Auto Duration can predict it from the action) |
+| width / height | Output resolution in pixels (e.g. 1280×720) |
+| seed | Random seed : set a fixed value to reproduce the same result |
+| frame_rate | Frames per second |
+| unet_name | Main model: LTX-2.5 distilled transformer (ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors) |
+| video_vae | Video VAE used for decoding (ltx-2.5-video-vae-bf16.safetensors) |
+| audio_vae | Audio VAE that produces synchronized audio (ltx-2.5-audio-vae-bf16.safetensors) |
+| clip_name | Text encoder: custom Gemma 4 12B with projection (gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors) |
+| upscale_model | Latent upscaler applied before decoding for higher-fidelity output |
+| prompt_enhance_model | Model checkpoint used by the Prompt Enhancer |
+
+## How to use
+
+1. Download the models listed in **Note: Model Links** and place them in ComfyUI's `models/` folder (the prompt enhancer model is optional - skip it unless you enable **prompt_enhance**)
+2. Write your prompt, optionally toggle **prompt_enhance** for short prompts
+3. Set **duration** / **width** / **height** / **frame_rate** (defaults work well) and hit **Queue**
+4. To dive deeper, click **Enter subgraph** at the bottom of the main node : every internal step (conditioning, sampler, CFG, VAE decode) can be edited there
+
+  Guide: [Subgraph](https://docs.comfy.org/interface/features/subgraph)
+
+## Model Links
+
+- [Hugging Face:Comfy-Org/gemma-4](https://huggingface.co/Comfy-Org/gemma-4)
+- [ModelScope:Comfy-Org/gemma-4](https://modelscope.cn/models/Comfy-Org/gemma-4)
+
+**text_encoders**
+
+- [gemma4_e2b_it_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors) (4.84 GB) — *optional, only needed when **prompt_enhance** is enabled*
+- [gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors)
+
+**diffusion_models**
+
+- [ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors)
+
+**vae**
+
+- [ltx-2.5-video-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors)
+- [ltx-2.5-audio-vae-bf16.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors)
+
+**latent_upscale_models**
+
+- [ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors](https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors)
+
+
+## Model Storage Location
+
+```
+📂 ComfyUI/
+├── 📂 models/
+│   ├── 📂 text_encoders/
+│   │   ├── gemma4_e2b_it_int8_convrot.safetensors
+│   │   └── gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+│   ├── 📂 diffusion_models/
+│   │   └── ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+│   ├── 📂 vae/
+│   │   ├── ltx-2.5-video-vae-bf16.safetensors
+│   │   └── ltx-2.5-audio-vae-bf16.safetensors
+│   └── 📂 latent_upscale_models/
+│       └── ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+```
+
+## Report Issue
+
+Note: if this workflow does not run, first make sure ComfyUI is up to date and its models are prepared ([update guide](https://docs.comfy.org/installation/update_comfyui)).
+
+1. **Desktop**: on the build's Overview tab click **Update**; if a node or feature is still missing, switch the update channel there to **Latest on GitHub** and update again (Stable is the default).
+2. **Portable**: run `update/update_comfyui.bat`.
+3. **Manual install**: `git checkout master && git pull` in the ComfyUI folder.
+4. **Comfy Cloud**: follows stable releases only, so this template may not be available there yet.
+
+- Cannot run / runtime errors: [ComfyUI/issues](https://github.com/comfyanonymous/ComfyUI/issues)
+- UI / frontend issues: [ComfyUI_frontend/issues](https://github.com/Comfy-Org/ComfyUI_frontend/issues)
+- Workflow issues: [workflow_templates/issues](https://github.com/Comfy-Org/workflow_templates/issues)
+
+  gemma-3-12b-it-qat-q4_0-unquantized_readout_proj/model/model.safetensors
+  gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Comfy-Org/gemma-4/resolve/main/text_encoders/gemma4_e2b_it_int8_convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/diffusion_models/ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors
+  https://huggingface.co/Lightricks/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors
+  ltx-2.5-22b-distilled-transformer-comfy-int8-convrot.safetensors
+  ltx-2.5-audio-vae-bf16.safetensors
+  ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors
+  ltx-2.5-video-vae-bf16.safetensors
+  ltx-av-step-1751000_vocoder_24K.safetensors
+
+--- video_wan2_2_14B_flf2v.json ---
+节点数: 40
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: LoadImage | 参数: ['video_wan2_2_14B_flf2v_end_image.png', 'image']
+节点: CreateVideo | 参数: [16]
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: UNETLoader | 参数: ['wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: WanFirstLastFrameToVideo | 参数: [640, 640, 81, 1]
+节点: VAEDecode | 参数: []
+节点: CreateVideo | 参数: [16]
+节点: Note | 参数: ['By default, we set the video to a smaller size for users with low VRAM. If you have enough VRAM, you can change the size']
+节点: CLIPTextEncode | 参数: ['冰晶组成的小猫突然被惊醒，愤怒的它抬头，渐渐长出色彩毛发变成为一个巨兽，像发现危险一样呲牙，瞪大眼睛']
+节点: UNETLoader | 参数: ['wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: VAEDecode | 参数: []
+节点: ModelSamplingSD3 | 参数: [5]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors', 1]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors', 1]
+节点: ModelSamplingSD3 | 参数: [5]
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 4, 1, 'euler', 'simple', 2, 10000, 'disable']
+节点: KSamplerAdvanced | 参数: ['enable', 984937593540091, 'randomize', 4, 1, 'euler', 'simple', 0, 2, 'enable']
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: WanFirstLastFrameToVideo | 参数: [640, 640, 81, 1]
+节点: CLIPTextEncode | 参数: ["A bearded man with red facial hair wearing a yellow straw hat and dark coat in Van Gogh's self-portrait style, slowly and continuously transforms into a space astronaut. The transformation flows like liquid paint - his beard fades away strand by strand, the yellow hat melts and reforms smoothly into a silver space helmet, dark coat gradually ligh
+节点: LoadImage | 参数: ['video_wan2_2_14B_flf2v_start_image.png', 'image']
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: Note | 参数: ['Using the Wan2.2 Lighting LoRA will result in the loss of video dynamics, but it will reduce the generation time. This template provides two workflows, and you can enable one as needed.']
+节点: Note | 参数: ['By default, we set the video to a smaller size for users with low VRAM. If you have enough VRAM, you can change the size']
+节点: LoadImage | 参数: ['video_wan2_2_14B_flf2v_start_image.png', 'image']
+节点: LoadImage | 参数: ['video_wan2_2_14B_flf2v_end_image.png', 'image']
+节点: MarkdownNote | 参数: ["1. Box-select then use Ctrl + B to enable\n2. If you don't want to run both groups simultaneously, don't forget to use **Ctrl + B** to disable the **fp8_scaled + 4steps LoRA** group after enabling the **fp8_scaled** group, or try the [partial - execution](https://docs.comfy.org/interface/features/partial-execution) feature."]
+节点: KSamplerAdvanced | 参数: ['enable', 984937593540091, 'randomize', 20, 4, 'euler', 'simple', 0, 10, 'enable']
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 20, 4, 'euler', 'simple', 10, 10000, 'disable']
+节点: MarkdownNote | 参数: ['[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2)\n\n## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n\n### Alternative Repos\n\n- [Mod
+节点: MarkdownNote | 参数: ['## GPU:RTX4090D 24GB\n\n| Model            | Size |VRAM Usage | 1st Generation | 2nd Generation |\n|---------------------|-------|-----------|---------------|-----------------|\n| fp8_scaled               |640*640| 84%               | ≈  536s              | ≈ 513s                   |\n| fp8_scaled +  4steps LoRA  | 640*640  | 89%                |
+模型文件:
+  [Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2)
+
+## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+
+**text_encoders**
+
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+**loras**
+
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors) (1.14 GB)
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors) (1.14 GB)
+
+**diffusion_models**
+
+- [wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+- [wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+
+**vae**
+
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+Model Storage Location
+
+```
+📂 ComfyUI/
+├── 📂 models/
+│   ├── 📂 text_encoders/
+│   │      └── umt5_xxl_fp8_e4m3fn_scaled.safetensors
+│   ├── 📂 loras/
+│   │      ├── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   │      └── wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+│   ├── 📂 diffusion_models/
+│   │      ├── wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+│   │      └── wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+│   └── 📂 vae/
+│          └── wan_2.1_vae.safetensors
+```
+
+## Report issue
+
+If you encounter any issues when running this workflow, [report template issue here](https://github.com/Comfy-Org/workflow_templates/issues)
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_14B_fun_camera.json ---
+节点数: 37
+节点: UNETLoader | 参数: ['wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors', 1]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors', 1]
+节点: UNETLoader | 参数: ['wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: WanCameraImageToVideo | 参数: [832, 480, 81, 1]
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: VAEDecode | 参数: []
+节点: CreateVideo | 参数: [16]
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: WanCameraEmbedding | 参数: ['Zoom In', 720, 720, 81, 1, 0.5, 0.5, 0.5, 0.5]
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_camera_start_image.jpg', 'image']
+节点: WanCameraImageToVideo | 参数: [832, 480, 81, 1]
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: UNETLoader | 参数: ['wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: WanCameraEmbedding | 参数: ['Static', 720, 720, 81, 1, 0.5, 0.5, 0.5, 0.5]
+节点: CLIPTextEncode | 参数: ['Two rovers race past, leaving clear tracks. Base tower antenna flashes rapidly, modules flicker with light. Ship speeds toward giant planet, engine lights brilliant.\n']
+节点: KSamplerAdvanced | 参数: ['enable', 258965858433509, 'randomize', 4, 1, 'euler', 'simple', 0, 2, 'enable']
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 4, 1, 'euler', 'simple', 2, 4, 'disable']
+节点: CLIPTextEncode | 参数: ['Two rovers race past, leaving clear tracks. Base tower antenna flashes rapidly, modules flicker with light. Ship speeds toward giant planet, engine lights brilliant.']
+节点: MarkdownNote | 参数: ['## GPU:RTX4090D 24GB\n\n| Model            | Size |VRAM Usage | 1st Generation | 2nd Generation |\n|---------------------|-------|-----------|---------------|-----------------|\n| fp8_scaled               |640*640| 84%               | ≈  536s              | ≈ 513s                   |\n| fp8_scaled +  4steps LoRA  | 640*640  | 89%                |
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_camera_start_image.jpg', 'image']
+节点: VAEDecode | 参数: []
+节点: CreateVideo | 参数: [16]
+节点: KSamplerAdvanced | 参数: ['enable', 12802742726693, 'randomize', 20, 3.5, 'euler', 'simple', 0, 10, 'enable']
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 20, 3.5, 'euler', 'simple', 10, 10000, 'disable']
+节点: ModelSamplingSD3 | 参数: [8]
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: SaveVideo | 参数: ['video/wan2.2_fun_camrea', 'auto', 'auto']
+节点: Note | 参数: ['Using the Wan2.2 Lighting LoRA will result in the loss of video dynamics, but it will reduce the generation time. This template provides two workflows, and you can enable one as needed.']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2-2-fun-camera
+) 
+
+**Diffusion Model**
+- [wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors) (14.25 GB)
+- [wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors) (14.25 GB)
+
+**LoRA**
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors) (1.14 GB)
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors) (1.14 GB)
+
+**VAE**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors
+│   ├───📂 loras/
+│   │   ├─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   │   └─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_fun_camera_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_fun_camera_low_noise_14B_fp8_scaled.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_14B_fun_control.json ---
+节点数: 44
+节点: CreateVideo | 参数: [16]
+节点: VAEDecode | 参数: []
+节点: UNETLoader | 参数: ['wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: GetVideoComponents | 参数: []
+节点: PreviewImage | 参数: []
+节点: Canny | 参数: [0.1, 0.6]
+节点: CreateVideo | 参数: [16]
+节点: VAEDecode | 参数: []
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: UNETLoader | 参数: ['wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: CLIPTextEncode | 参数: ['On a sunny summer day, there are marshmallow - like clouds, and the sunlight is bright and warm. A girl with white curly double - ponytails is wearing unique sunglasses, distinctive clothes and shoes. Her posture is natural and full of dynamic tension. The background is the scene of the Leaning Tower of Pisa in Italy, emphasizing the realistic co
+节点: Wan22FunControlToVideo | 参数: [640, 640, 81, 1]
+节点: GetVideoComponents | 参数: []
+节点: Canny | 参数: [0.1, 0.6]
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 4, 1, 'euler', 'simple', 2, 4, 'disable']
+节点: KSamplerAdvanced | 参数: ['enable', 342522439403882, 'randomize', 4, 1, 'euler', 'simple', 0, 2, 'enable']
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors', 1]
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors', 1]
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: CLIPTextEncode | 参数: ['On a sunny summer day, there are marshmallow - like clouds, and the sunlight is bright and warm. A girl with white curly double - ponytails is wearing unique sunglasses, distinctive clothes and shoes. Her posture is natural and full of dynamic tension. The background is the scene of the Leaning Tower of Pisa in Italy, emphasizing the realistic co
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_control_start_image.jpg', 'image']
+节点: Wan22FunControlToVideo | 参数: [640, 640, 81, 1]
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 20, 3.5, 'euler', 'simple', 10, 10000, 'disable']
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: ModelSamplingSD3 | 参数: [8.000000000000002]
+节点: KSamplerAdvanced | 参数: ['enable', 909895218860439, 'randomize', 20, 3.5, 'euler', 'simple', 0, 10, 'enable']
+节点: SaveVideo | 参数: ['video/wan2.2_fun_control', 'auto', 'auto']
+节点: SaveVideo | 参数: ['video/wan2.2_fun_control', 'auto', 'auto']
+节点: PreviewImage | 参数: []
+节点: LoadVideo | 参数: ['video_wan2_2_14B_fun_control_start_image_control_video.mp4', 'image']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_control_start_image.jpg', 'image']
+节点: LoadVideo | 参数: ['video_wan2_2_14B_fun_control_start_image_control_video.mp4', 'image']
+节点: MarkdownNote | 参数: ['You may need the following custom nodes to preprocess the  control video:\n1.  [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux)\n2. [ComfyUI-DepthAnythingV2](https://github.com/kijai/ComfyUI-DepthAnythingV2)\n\nYou can find the control video we use [here](https://docs.comfy.org/tutorials/video/wan/wan2-2-fun-control)
+节点: Note | 参数: ['Using the Wan2.2 Lighting LoRA will result in the loss of video dynamics, but it will reduce the generation time. This template provides two workflows, and you can enable one as needed.']
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: MarkdownNote | 参数: ['Wan2.2-Fun-Control is a 14B-parameter video generation model launched by Alibaba PAI, supporting multiple control conditions such as Canny, Depth, Pose and trajectory control. \n\nIt enables multi-resolution (512/768/1024) video prediction, trained with 81 frames and 16 FPS, and supports multilingual generation.']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2-2-fun-control
+) 
+
+**Diffusion Model**
+- [wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+- [wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+
+**LoRA**
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors) (1.14 GB)
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors) (1.14 GB)
+
+**VAE**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors
+│   ├───📂 loras/
+│   │   ├─── wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+│   │   └─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_14B_fun_inpaint.json ---
+节点数: 38
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: UNETLoader | 参数: ['wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors', 1]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors', 1]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: KSamplerAdvanced | 参数: ['enable', 221824495232956, 'randomize', 4, 1, 'euler', 'simple', 0, 2, 'enable']
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 4, 1, 'euler', 'simple', 2, 4, 'disable']
+节点: VAEDecode | 参数: []
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: UNETLoader | 参数: ['wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_inpaint_start_image.png', 'image']
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_inpaint_end_image.png', 'image']
+节点: WanFunInpaintToVideo | 参数: [640, 640, 81, 1]
+节点: VAEDecode | 参数: []
+节点: CreateVideo | 参数: [16]
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: KSamplerAdvanced | 参数: ['disable', 0, 'fixed', 20, 3.5, 'euler', 'simple', 10, 10000, 'disable']
+节点: ModelSamplingSD3 | 参数: [8]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: KSamplerAdvanced | 参数: ['enable', 247225372043700, 'randomize', 20, 3.5, 'euler', 'simple', 0, 10, 'enable']
+节点: UNETLoader | 参数: ['wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors', 'default']
+节点: WanFunInpaintToVideo | 参数: [640, 640, 81, 1]
+节点: Note | 参数: ['By default, we set the video to a smaller size for users with low VRAM. If you have enough VRAM, you can change the size']
+节点: MarkdownNote | 参数: ["1. Box-select then use Ctrl + B to enable\n2. If you don't want to run both groups simultaneously, don't forget to use **Ctrl + B** to disable the **fp8_scaled + 4steps LoRA** group after enabling the **fp8_scaled** group, or try the [partial - execution](https://docs.comfy.org/interface/features/partial-execution) feature."]
+节点: CreateVideo | 参数: [16]
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: CLIPTextEncode | 参数: ['A dreamy scene where a little cat is sleeping. Zoom in, and the cat opens its eyes, looks up, and blinks. In Q-style, with ice crystals.']
+节点: CLIPTextEncode | 参数: ['A dreamy scene where a little cat is sleeping. Zoom in, and the cat opens its eyes, looks up, and blinks. In Q-style, with ice crystals.']
+节点: Note | 参数: ['Using the Wan2.2 Lighting LoRA will result in the loss of video dynamics, but it will reduce the generation time. This template provides two workflows, and you can enable one as needed.']
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_inpaint_start_image.png', 'image']
+节点: LoadImage | 参数: ['video_wan2_2_14B_fun_inpaint_end_image.png', 'image']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2-2-fun-inp
+) 
+
+**Diffusion Model**
+- [wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+- [wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+
+**LoRA**
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors) (1.14 GB)
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors) (1.14 GB)
+
+**VAE**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors
+│   ├───📂 loras/
+│   │   ├─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   │   └─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_fun_inpaint_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_fun_inpaint_low_noise_14B_fp8_scaled.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_14B_i2v.json ---
+节点数: 5
+节点: MarkdownNote | 参数: ['## GPU:RTX4090D 24GB\n\n| Model            | Size |VRAM Usage | 1st Generation | 2nd Generation |\n|---------------------|-------|-----------|---------------|-----------------|\n| fp8_scaled               |640*640| 84%               | ≈  536s              | ≈ 513s                   |\n| fp8_scaled +  4steps LoRA  | 640*640  | 83%                |
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: LoadImage | 参数: ['video_wan2_2_14B_i2v_input_image.jpg', 'image']
+节点: SaveVideo | 参数: ['video/Wan2.2_i2v', 'auto', 'auto']
+节点: 84e2cf3f-de93-40ef-ab22-b9375296917b | 参数: ['The white dragon warrior stands still, eyes full of determination and strength. The camera slowly moves closer or circles around the warrior, highlighting the powerful presence and heroic spirit of the character.', 640, 640, 5, 264244520398999, 'wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors', 'wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safe
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2
+)
+
+**Diffusion Model**
+- [wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+- [wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+
+**LoRA**
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors) (1.14 GB)
+- [wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors) (1.14 GB)
+
+**VAE**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+│   ├───📂 loras/
+│   │   ├─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   │   └─── wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors
+  wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors
+  wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_14B_s2v.json ---
+节点数: 62
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAEDecode | 参数: []
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: AudioEncoderLoader | 参数: ['wav2vec2_large_english_fp16.safetensors']
+节点: WanSoundImageToVideo | 参数: [640, 640, 77, 1]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: ImageFromBatch | 参数: [0, 4096]
+节点: LatentConcat | 参数: ['t']
+节点: LatentCut | 参数: ['t', 0, 1]
+节点: CLIPTextEncode | 参数: ['The man is playing the guitar. He looks down at his hands playing the guitar and sings affectionately and gently.']
+节点: Note | 参数: ['Stupid hack to fix the first frame being overbaked by the VAE, double the first frame and remove it after decoding.']
+节点: 866cdb67-cb97-4a54-8738-e9ece4f5f25f | 参数: [250, 10, 6, 'uni_pc', 'simple', 77]
+节点: PrimitiveInt | 参数: [77, 'fixed']
+节点: CreateVideo | 参数: [16]
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: PrimitiveInt | 参数: [3, 'fixed']
+节点: MarkdownNote | 参数: ['## Batch sizes\nBatch sizes depend on how many Video S2V Extend subgraphs you have added to the workflow.\n\nEach Video S2V Extend subgraph will add 77 frames to the final output.\n\nExample:\n\nIf you added 1 Video S2V Extend subgraph, you should set the batch size to 2.\n\nWe added 2 Video S2V Extend subgraphs, so the batch size value is 3.\n\n
+节点: ad3f1d6b-f6de-4f22-abcf-caeed4bf8ce4 | 参数: [1, 10, 6, 'uni_pc', 'simple', 77]
+节点: AudioEncoderEncode | 参数: []
+节点: 92cfa20b-adb6-4f00-8596-f14b534cf926 | 参数: [1, 10, 6, 'uni_pc', 'simple', 77]
+节点: Note | 参数: ["If you need longer video output, just select one subgraph below, then use Ctrl+C and Ctrl+Shift+V to copy and paste the Video S2V Extend subgraph. Each of them will extend the other frames you set to the chunk length; by default, it's 77 frames."]
+节点: LoraLoaderModelOnly | 参数: ['wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors', 1]
+节点: PrimitiveInt | 参数: [4, 'fixed']
+节点: PrimitiveFloat | 参数: [1]
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAEDecode | 参数: []
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: VAELoader | 参数: ['wan_2.1_vae.safetensors']
+节点: AudioEncoderLoader | 参数: ['wav2vec2_large_english_fp16.safetensors']
+节点: KSampler | 参数: [20, 'fixed', 10, 6, 'uni_pc', 'simple', 1]
+节点: WanSoundImageToVideo | 参数: [640, 640, 77, 1]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: ImageFromBatch | 参数: [0, 4096]
+节点: LatentConcat | 参数: ['t']
+节点: LatentCut | 参数: ['t', 0, 1]
+节点: CLIPTextEncode | 参数: ['The man is playing the guitar. He looks down at his hands playing the guitar and sings affectionately and gently.']
+节点: Note | 参数: ['Stupid hack to fix the first frame being overbaked by the VAE, double the first frame and remove it after decoding.']
+节点: d7670b5a-34e9-40f6-ac84-ec52996e52f3 | 参数: [250, 10, 6, 'uni_pc', 'simple', 77]
+节点: PrimitiveInt | 参数: [77, 'fixed']
+节点: CreateVideo | 参数: [16]
+节点: PrimitiveInt | 参数: [3, 'fixed']
+节点: MarkdownNote | 参数: ['## Batch sizes\nBatch sizes depend on how many Video S2V Extend subgraphs you have added to the workflow.\n\nEach Video S2V Extend subgraph will add 77 frames to the final output.\n\nExample:\n\nIf you added 1 Video S2V Extend subgraph, you should set the batch size to 2.\n\nWe added 2 Video S2V Extend subgraphs, so the batch size value is 3.\n\n
+节点: bdee126d-2d92-4d01-9e74-9118a9d609c5 | 参数: [1, 10, 6, 'uni_pc', 'simple', 77]
+节点: AudioEncoderEncode | 参数: []
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: PrimitiveInt | 参数: [20, 'fixed']
+节点: PrimitiveFloat | 参数: [6]
+节点: MarkdownNote | 参数: ['| model            | Steps | cfg |\n|---------------------|---------------|---------------|\n| With 4 steps lightning LoRA            | 4                | 1.0               |\n| Without 4 Steps lightning LoRA    | 20               | 6.0               |\n']
+节点: MarkdownNote | 参数: ['| model            | Steps | cfg |\n|---------------------|---------------|---------------|\n| With 4 steps lightning LoRA            | 4                | 1.0               |\n| Without 4 Steps lightning LoRA    | 20               | 6.0               |\n']
+节点: MarkdownNote | 参数: ["This is the 20-step workflow. We put it here in case some users don't know how to modify the workflow that with Wan2.2 lightning LoRA. If you want to enable it, box-select the workflow and then use Ctrl+B to enable it."]
+节点: 51b3a856-6e10-44f8-94d7-2a92a39c9707 | 参数: [1, 10, 6, 'uni_pc', 'simple', 77]
+节点: UNETLoader | 参数: ['wan2.2_s2v_14B_fp8_scaled.safetensors', 'default']
+节点: UNETLoader | 参数: ['wan2.2_s2v_14B_fp8_scaled.safetensors', 'default']
+节点: Note | 参数: ["Tested all wan2.2 lightning LoRAs; all worked, but many keys didn't match. However, because it reduces generation time a lot, we added this lightning model. If you find the output quality is too bad, you can try the 20 steps workflow without lightning LoRA."]
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n\nYou can find both models [Here](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/
+节点: KSampler | 参数: [20, 'randomize', 10, 6, 'uni_pc', 'simple', 1]
+节点: MarkdownNote | 参数: ["## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1
+节点: LoadAudio | 参数: ['video_wan2_2_14B_s2v_input_audio.MP3', None, None]
+节点: LoadImage | 参数: ['video_wan2_2_14B_s2v_reference_image.jpg', 'image']
+节点: LoadAudio | 参数: ['video_wan2_2_14B_s2v_input_audio.MP3', None, None]
+节点: LoadImage | 参数: ['video_wan2_2_14B_s2v_reference_image.jpg', 'image']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+
+You can find both models [Here](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/tree/main/split_files/diffusion_models)
+
+- [wan2.2_s2v_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors) (15.27 GB)
+- [wan2.2_s2v_14B_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_bf16.safetensors) (30.35 GB)
+
+This template is using wan2.2_s2v_14B_fp8_scaled.safetensors, which requires less VRAM. But you can try wan2.2_s2v_14B_bf16.safetensors to reduce degradation.
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2-2-s2v
+) 
+
+**diffusion_models**       
+- [wan2.2_s2v_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors) (15.27 GB)
+- [wan2.2_s2v_14B_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_bf16.safetensors) (30.35 GB)
+
+**audio_encoders**
+- [wav2vec2_large_english_fp16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors) (601.8 MB)
+
+**vae**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**text_encoders**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_s2v_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_s2v_14B_bf16.safetensors #  The bf16 model will cause less degradation
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   ├───📂 audio_encoders/ # Create one if you can't find this folder
+│   │   └─── wav2vec2_large_english_fp16.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_s2v_14B_fp8_scaled.safetensors
+  wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+  wan_2.1_vae.safetensors
+  wav2vec2_large_english_fp16.safetensors
+
+--- video_wan2_2_14B_t2v.json ---
+节点数: 4
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: MarkdownNote | 参数: ['## GPU:RTX4090D 24GB\n\n| Model            | Size |VRAM Usage | 1st Generation | 2nd Generation |\n|---------------------|-------|-----------|---------------|-----------------|\n| fp8_scaled               |640*640| 84%               | ≈  536s              | ≈ 513s                   |\n| fp8_scaled +  4steps LoRA  | 640*640  | 89%                |
+节点: cb63cc72-d82e-4c9b-988d-6807f538d6ab | 参数: []
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2
+) | [教程](https://docs.comfy.org/zh-CN/tutorials/video/wan/wan2_2
+)
+
+**Diffusion Model**       
+- [wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+- [wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors) (13.31 GB)
+
+**LoRA**
+
+- [wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors) (1.14 GB)
+- [wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors) (1.14 GB)
+
+**VAE**
+- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors) (242.1 MB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   ├─── wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors
+│   │   └─── wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors
+│   ├───📂 loras/
+│   │   ├───wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+│   │   └───wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan_2.1_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/loras/wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_t2v_high_noise_14B_fp8_scaled.safetensors
+  wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors
+  wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors
+  wan2.2_t2v_low_noise_14B_fp8_scaled.safetensors
+  wan_2.1_vae.safetensors
+
+--- video_wan2_2_5B_fun_control.json ---
+节点数: 18
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: ModelSamplingSD3 | 参数: [8]
+节点: VAELoader | 参数: ['wan2.2_vae.safetensors']
+节点: UNETLoader | 参数: ['wan2.2_fun_control_5B_bf16.safetensors', 'default']
+节点: Canny | 参数: [0.1, 0.6]
+节点: GetVideoComponents | 参数: []
+节点: PreviewImage | 参数: []
+节点: KSampler | 参数: [436961904444694, 'randomize', 20, 5, 'uni_pc', 'simple', 1]
+节点: CreateVideo | 参数: [24]
+节点: VAEDecode | 参数: []
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: Wan22FunControlToVideo | 参数: [704, 704, 121, 1]
+节点: LoadVideo | 参数: ['video_wan2_2_5B_fun_control_control_video.mp4', 'image']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: LoadImage | 参数: ['video_wan2_2_5B_fun_control_start_image.png', 'image']
+节点: CLIPTextEncode | 参数: ['In a post-apocalyptic world, a character in tattered hooded clothing runs quickly. Long hair and the edge of the hood flutter greatly with the wind, and the clothes flutter as they run. The background consists of abandoned machinery and barren ground, presenting an overall tense and powerful dynamic feeling.\n']
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: MarkdownNote | 参数: ['Since this model only has 5B parameters, the result most of the time will not be very good.\n\nWan2.2-Fun-5B-Control is a multi-language video generation model trained with 121 frames at 24 FPS, supporting various control conditions like Canny, Depth, Pose, and trajectory control for image-to-video tasks.']
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2
+) 
+
+**Diffusion Model**
+- [wan2.2_fun_control_5B_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_5B_bf16.safetensors) (9.32 GB)
+
+**VAE**
+- [wan2.2_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors) (1.31 GB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   └───wan2.2_fun_control_5B_bf16.safetensors)
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan2.2_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_control_5B_bf16.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_fun_control_5B_bf16.safetensors
+  wan2.2_vae.safetensors
+
+--- video_wan2_2_5B_fun_inpaint.json ---
+节点数: 14
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAEDecode | 参数: []
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: VAELoader | 参数: ['wan2.2_vae.safetensors']
+节点: UNETLoader | 参数: ['wan2.2_fun_inpaint_5B_bf16.safetensors', 'default']
+节点: ModelSamplingSD3 | 参数: [8]
+节点: WanFunInpaintToVideo | 参数: [640, 640, 81, 1]
+节点: KSampler | 参数: [115716327295867, 'randomize', 20, 6, 'uni_pc', 'simple', 1]
+节点: CLIPTextEncode | 参数: ['Flowers are in full bloom, time-lapse photography']
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+节点: LoadImage | 参数: ['video_wan2_2_5B_fun_inpaint_start_image.png', 'image']
+节点: LoadImage | 参数: ['video_wan2_2_5B_fun_inpaint_end_image.png', 'image']
+节点: CreateVideo | 参数: [24]
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+**Diffusion Model**
+- [wan2.2_fun_inpaint_5B_bf16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_5B_bf16.safetensors) (9.31 GB)
+
+**VAE**
+- [wan2.2_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors) (1.31 GB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   └───wan2.2_fun_inpaint_5B_bf16.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan2.2_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_fun_inpaint_5B_bf16.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_fun_inpaint_5B_bf16.safetensors
+  wan2.2_vae.safetensors
+
+--- video_wan2_2_5B_ti2v.json ---
+节点数: 13
+节点: UNETLoader | 参数: ['wan2.2_ti2v_5B_fp16.safetensors', 'default']
+节点: CLIPLoader | 参数: ['umt5_xxl_fp8_e4m3fn_scaled.safetensors', 'wan', 'default']
+节点: VAELoader | 参数: ['wan2.2_vae.safetensors']
+节点: VAEDecode | 参数: []
+节点: CreateVideo | 参数: [24]
+节点: SaveVideo | 参数: ['video/ComfyUI', 'auto', 'auto']
+节点: Wan22ImageToVideoLatent | 参数: [1280, 704, 121, 1]
+节点: LoadImage | 参数: ['example.png', 'image']
+节点: CLIPTextEncode | 参数: ['色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走']
+节点: CLIPTextEncode | 参数: ['Low contrast. In a retro 1970s-style subway station, a street musician plays in dim colors and rough textures. He wears an old jacket, playing guitar with focus. Commuters hurry by, and a small crowd gathers to listen. The camera slowly moves right, capturing the blend of music and city noise, with old subway signs and mottled walls in the backgr
+节点: KSampler | 参数: [898471028164125, 'randomize', 20, 5, 'uni_pc', 'simple', 1]
+节点: ModelSamplingSD3 | 参数: [8]
+节点: MarkdownNote | 参数: ['## Model Links\n\n- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)\n- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)\n\n### Alternative Repos\n\n- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.
+模型文件:
+  ## Model Links
+
+- [Hugging Face:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [Hugging Face:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+### Alternative Repos
+
+- [ModelScope:Comfy-Org/Wan_2.2_ComfyUI_Repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.2_ComfyUI_Repackaged)
+- [ModelScope:Comfy-Org/Wan_2.1_ComfyUI_repackaged](https://modelscope.cn/models/Comfy-Org/Wan_2.1_ComfyUI_repackaged)
+
+[Tutorial](https://docs.comfy.org/tutorials/video/wan/wan2_2
+) 
+
+**Diffusion Model**
+- [wan2.2_ti2v_5B_fp16.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors) (9.31 GB)
+
+**VAE**
+- [wan2.2_vae.safetensors](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors) (1.31 GB)
+
+**Text Encoder**   
+- [umt5_xxl_fp8_e4m3fn_scaled.safetensors](https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors) (6.27 GB)
+
+File save location
+
+```
+ComfyUI/
+├───📂 models/
+│   ├───📂 diffusion_models/
+│   │   └───wan2.2_ti2v_5B_fp16.safetensors
+│   ├───📂 text_encoders/
+│   │   └─── umt5_xxl_fp8_e4m3fn_scaled.safetensors 
+│   └───📂 vae/
+│       └── wan2.2_vae.safetensors
+```
+  https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
+  https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors
+  umt5_xxl_fp8_e4m3fn_scaled.safetensors
+  wan2.2_ti2v_5B_fp16.safetensors
+  wan2.2_vae.safetensors
+anjun@g16-pro:~$ 
+anjun@g16-pro:~$ echo "========== ComfyUI 实际注册的视频节点 =========="
+========== ComfyUI 实际注册的视频节点 ==========
+anjun@g16-pro:~$ curl -s http://127.0.0.1:8188/object_info |
+> python3 -c '
+> import json,sys
+> d=json.load(sys.stdin)
+> keys=("Wan","HunyuanVideo15","Hunyuan","LTXV")
+> for k in sorted(d):
+>     if any(x.lower() in k.lower() for x in keys):
+>         print(k)
+> '
+CLIPTextEncodeHunyuanDiT
+EmptyHunyuanImageLatent
+EmptyHunyuanLatentVideo
+EmptyHunyuanVideo15Latent
+EmptyLTXVLatentVideo
+EmptyLatentHunyuan3Dv2
+HappyWanImageToVideoApi
+HappyWanReferenceToVideoApi
+HappyWanVideoEditApi
+HappyWanVideoExtendApi
+Hunyuan3Dv2Conditioning
+Hunyuan3Dv2ConditioningMultiView
+HunyuanImageEditApi
+HunyuanImageTextToImageApi
+HunyuanImageToVideo
+HunyuanRefinerLatent
+HunyuanVideo15ImageToVideo
+HunyuanVideo15LatentUpscaleWithModel
+HunyuanVideo15SuperResolution
+LTXVAddGeneratedKeyframes
+LTXVAddGuide
+LTXVAddLatentGuide
+LTXVAudioVAEDecode
+LTXVAudioVAEEncode
+LTXVAudioVAELoader
+LTXVConcatAVLatent
+LTXVConditioning
+LTXVContextWindows
+LTXVCropGuides
+LTXVDualCFGGuider
+LTXVDurationPredictor
+LTXVEmptyLatentAudio
+LTXVFreezeLatent
+LTXVGeneratedKeyframesToGuides
+LTXVImgToVideo
+LTXVImgToVideoInplace
+LTXVLatentUpsampler
+LTXVModalityGuidance
+LTXVPreprocess
+LTXVReferenceAudio
+LTXVScheduler
+LTXVSeparateAVLatent
+LTXVSeparateGeneratedKeyframes
+LTXVSpatioTemporalGuidance
+ModelMergeLTXV
+ModelMergeWAN2_1
+ModelSamplingLTXV
+PreviewAny
+TencentHunyuan3D36ImageToModelNode
+TencentHunyuan3D36TextToModelNode
+TextEncodeHunyuanVideo_ImageToVideo
+VAEDecodeHunyuan3D
+Wan22FunControlToVideo
+Wan22ImageToVideoLatent
+Wan2ImageToVideoApi
+Wan2ReferenceVideoApi
+Wan2TextToVideoApi
+Wan2VideoContinuationApi
+Wan2VideoEditApi
+Wan3ImageToVideoApi
+Wan3ReferenceToVideoApi
+WanAnimate2Cache
+WanAnimate2ToVideo
+WanAnimateToVideo
+WanCameraEmbedding
+WanCameraImageToVideo
+WanContextWindowsManual
+WanDancerEncodeAudio
+WanDancerPadKeyframes
+WanDancerPadKeyframesList
+WanDancerVideo
+WanFirstLastFrameToVideo
+WanFunControlToVideo
+WanFunInpaintToVideo
+WanHuMoImageToVideo
+WanImageToImageApi
+WanImageToVideo
+WanImageToVideoApi
+WanInfiniteTalkToVideo
+WanMoveConcatTrack
+WanMoveTrackToVideo
+WanMoveTracksFromCoords
+WanMoveVisualizeTracks
+WanPhantomSubjectToVideo
+WanReferenceVideoApi
+WanSCAILToVideo
+WanSoundImageToVideo
+WanSoundImageToVideoExtend
+WanTextToImageApi
+WanTextToVideoApi
+WanTrackToVideo
+WanUni3CControlnetApply
+WanVaceToVideo
+wanBlockSwap
+
