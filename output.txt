@@ -1,0 +1,650 @@
+Process started with PID 60183 (shell: /bin/bash)
+Initial output:
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-13-        else:
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-14-            continue
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-15-
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-16-        if name.startswith("coarse_") or name.endswith((".gate_msa", ".gate_mlp", ".gate_ctx")):
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-17-            continue
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py:18:        name = name.replace("t_embedder.mlp.0.", "t_embedder.timestep_embedder.linear_1.")
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py:19:        name = name.replace("t_embedder.mlp.2.", "t_embedder.timestep_embedder.linear_2.")
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-20-        converted[name] = state_dict[source_name]
+diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-21-    return converted
+--
+diffsynth/configs/model_configs.py-955-        "model_hash": "57343d320cac0bbba58a488b8ebe7187",
+diffsynth/configs/model_configs.py-956-        "model_name": "ltx2_dit",
+diffsynth/configs/model_configs.py-957-        "model_class": "diffsynth.models.ltx2_dit.LTXModel",
+diffsynth/configs/model_configs.py-958-        "extra_kwargs": {"caption_channels": None, "apply_gated_attention": True, "cross_attention_adaln": True, "ff_bias": False, "use_keyframes_abs_pos_embedding": True, "use_tokenwise_av_ca_scale_shift": True},
+diffsynth/configs/model_configs.py-959-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx2_dit.LTXModelStateDictConverter",
+diffsynth/configs/model_configs.py:960:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["timestep_embedder.linear_1", "timestep_embedder.linear_2", "adaln_single.linear", "audio_adaln_single.linear", "prompt_adaln_single.linear", "audio_prompt_adaln_single.linear", "av_ca_a2v_gate_adaln_single.linear", "av_ca_audio_scale_shift_adaln_single.linear", "av_ca_v2a_gate_adaln_single.linear", "av_ca_video_scale_shift_adaln_single.linear", "patchify_proj", "audio_patchify_proj", "proj_out", "audio_proj_out", "to_gate_logits"]},
+diffsynth/configs/model_configs.py-961-    },
+diffsynth/configs/model_configs.py-962-    {
+diffsynth/configs/model_configs.py-963-        # Example: ModelConfig(model_id="DiffSynth-Studio/LTX-2.5-Repackage", origin_file_pattern="text_encoder_post_modules.safetensors")
+diffsynth/configs/model_configs.py-964-        "model_hash": "8f3c146ff3d584392236c5b29d26146c",
+diffsynth/configs/model_configs.py-965-        "model_name": "ltx2_text_encoder_post_modules",
+diffsynth/configs/model_configs.py-966-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoderPostModules",
+diffsynth/configs/model_configs.py-967-    },
+diffsynth/configs/model_configs.py-968-    {
+diffsynth/configs/model_configs.py-969-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors")
+diffsynth/configs/model_configs.py-970-        "model_hash": "055700dc619165899bebb5162f699cd2",
+diffsynth/configs/model_configs.py-971-        "model_name": "ltx2_text_encoder",
+diffsynth/configs/model_configs.py-972-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoder",
+diffsynth/configs/model_configs.py-973-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx25_text_encoder.LTX25TextEncoderStateDictConverter",
+diffsynth/configs/model_configs.py-974-    },
+diffsynth/configs/model_configs.py-975-    {
+diffsynth/configs/model_configs.py-976-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors")
+diffsynth/configs/model_configs.py-977-        "model_hash": "4743ded7a5725b6589bccdb62512723b",
+diffsynth/configs/model_configs.py-978-        "model_name": "ltx2_text_encoder",
+--
+diffsynth/utils/state_dict_converters/flux_dit.py-13-                    param = torch.concat([param[3072:], param[:3072]], dim=0)
+diffsynth/utils/state_dict_converters/flux_dit.py-14-                dit_state_dict[new_key] = param
+diffsynth/utils/state_dict_converters/flux_dit.py-15-        return dit_state_dict
+diffsynth/utils/state_dict_converters/flux_dit.py-16-
+diffsynth/utils/state_dict_converters/flux_dit.py-17-    rename_dict = {
+diffsynth/utils/state_dict_converters/flux_dit.py:18:        "time_in.in_layer.bias": "time_embedder.timestep_embedder.0.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py:19:        "time_in.in_layer.weight": "time_embedder.timestep_embedder.0.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py:20:        "time_in.out_layer.bias": "time_embedder.timestep_embedder.2.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py:21:        "time_in.out_layer.weight": "time_embedder.timestep_embedder.2.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-22-        "txt_in.bias": "context_embedder.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-23-        "txt_in.weight": "context_embedder.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-24-        "vector_in.in_layer.bias": "pooled_text_embedder.0.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-25-        "vector_in.in_layer.weight": "pooled_text_embedder.0.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-26-        "vector_in.out_layer.bias": "pooled_text_embedder.2.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-27-        "vector_in.out_layer.weight": "pooled_text_embedder.2.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-28-        "final_layer.linear.bias": "final_proj_out.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-29-        "final_layer.linear.weight": "final_proj_out.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py:30:        "guidance_in.in_layer.bias": "guidance_embedder.timestep_embedder.0.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py:31:        "guidance_in.in_layer.weight": "guidance_embedder.timestep_embedder.0.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py:32:        "guidance_in.out_layer.bias": "guidance_embedder.timestep_embedder.2.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py:33:        "guidance_in.out_layer.weight": "guidance_embedder.timestep_embedder.2.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-34-        "img_in.bias": "x_embedder.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-35-        "img_in.weight": "x_embedder.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-36-        "final_layer.adaLN_modulation.1.weight": "final_norm_out.linear.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-37-        "final_layer.adaLN_modulation.1.bias": "final_norm_out.linear.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-38-    }
+diffsynth/utils/state_dict_converters/flux_dit.py-39-    suffix_rename_dict = {
+diffsynth/utils/state_dict_converters/flux_dit.py-40-        "img_attn.norm.key_norm.scale": "attn.norm_k_a.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-41-        "img_attn.norm.query_norm.scale": "attn.norm_q_a.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-42-        "img_attn.proj.bias": "attn.a_to_out.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-43-        "img_attn.proj.weight": "attn.a_to_out.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-44-        "img_attn.qkv.bias": "attn.a_to_qkv.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-45-        "img_attn.qkv.weight": "attn.a_to_qkv.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-46-        "img_mlp.0.bias": "ff_a.0.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-47-        "img_mlp.0.weight": "ff_a.0.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-48-        "img_mlp.2.bias": "ff_a.2.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-49-        "img_mlp.2.weight": "ff_a.2.weight",
+diffsynth/utils/state_dict_converters/flux_dit.py-50-        "img_mod.lin.bias": "norm1_a.linear.bias",
+diffsynth/utils/state_dict_converters/flux_dit.py-51-        "img_mod.lin.weight": "norm1_a.linear.weight",
+--
+diffsynth/utils/state_dict_converters/flux_dit.py-94-
+diffsynth/utils/state_dict_converters/flux_dit.py-95-def FluxDiTStateDictConverterFromDiffusers(state_dict):
+diffsynth/utils/state_dict_converters/flux_dit.py-96-    global_rename_dict = {
+diffsynth/utils/state_dict_converters/flux_dit.py-97-        "context_embedder": "context_embedder",
+diffsynth/utils/state_dict_converters/flux_dit.py-98-        "x_embedder": "x_embedder",
+diffsynth/utils/state_dict_converters/flux_dit.py:99:        "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
+diffsynth/utils/state_dict_converters/flux_dit.py:100:        "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
+diffsynth/utils/state_dict_converters/flux_dit.py:101:        "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
+diffsynth/utils/state_dict_converters/flux_dit.py:102:        "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
+diffsynth/utils/state_dict_converters/flux_dit.py-103-        "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
+diffsynth/utils/state_dict_converters/flux_dit.py-104-        "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
+diffsynth/utils/state_dict_converters/flux_dit.py-105-        "norm_out.linear": "final_norm_out.linear",
+diffsynth/utils/state_dict_converters/flux_dit.py-106-        "proj_out": "final_proj_out",
+diffsynth/utils/state_dict_converters/flux_dit.py-107-    }
+diffsynth/utils/state_dict_converters/flux_dit.py-108-    rename_dict = {
+diffsynth/utils/state_dict_converters/flux_dit.py-109-        "proj_out": "proj_out",
+diffsynth/utils/state_dict_converters/flux_dit.py-110-        "norm1.linear": "norm1_a.linear",
+diffsynth/utils/state_dict_converters/flux_dit.py-111-        "norm1_context.linear": "norm1_b.linear",
+diffsynth/utils/state_dict_converters/flux_dit.py-112-        "attn.to_q": "attn.a_to_q",
+diffsynth/utils/state_dict_converters/flux_dit.py-113-        "attn.to_k": "attn.a_to_k",
+diffsynth/utils/state_dict_converters/flux_dit.py-114-        "attn.to_v": "attn.a_to_v",
+diffsynth/utils/state_dict_converters/flux_dit.py-115-        "attn.to_out.0": "attn.a_to_out",
+diffsynth/utils/state_dict_converters/flux_dit.py-116-        "attn.add_q_proj": "attn.b_to_q",
+diffsynth/utils/state_dict_converters/flux_dit.py-117-        "attn.add_k_proj": "attn.b_to_k",
+diffsynth/utils/state_dict_converters/flux_dit.py-118-        "attn.add_v_proj": "attn.b_to_v",
+diffsynth/utils/state_dict_converters/flux_dit.py-119-        "attn.to_add_out": "attn.b_to_out",
+diffsynth/utils/state_dict_converters/flux_dit.py-120-        "ff.net.0.proj": "ff_a.0",
+--
+diffsynth/utils/state_dict_converters/flux3_dit.py-1-def Flux3DiTFromDiffusers(state_dict):
+diffsynth/utils/state_dict_converters/flux3_dit.py-2-    rename_dict = {
+diffsynth/utils/state_dict_converters/flux3_dit.py-3-        "context_embedder.weight": "txt_in.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-4-        "x_embedders.image.weight": "emb_in.image.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-5-        "x_embedders.image_cond.weight": "emb_in.image_cond.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py:6:        "timestep_embedder.linear_1.weight": "time_in.in_layer.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py:7:        "timestep_embedder.linear_2.weight": "time_in.out_layer.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py:8:        "target_timestep_embedder.linear_1.weight": "ref_time_in.in_layer.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py:9:        "target_timestep_embedder.linear_2.weight": "ref_time_in.out_layer.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-10-        "norm_out.linear.weight": "final_layer.image.adaLN_modulation.1.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-11-        "proj_out.weight": "final_layer.image.linear.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-12-    }
+diffsynth/utils/state_dict_converters/flux3_dit.py-13-    for mode in ("image", "image_cond", "txt"):
+diffsynth/utils/state_dict_converters/flux3_dit.py-14-        rename_dict[f"early_stream_modulations.{mode}.linear.weight"] = f"early_stream_modulations.{mode}.lin.weight"
+diffsynth/utils/state_dict_converters/flux3_dit.py-15-        rename_dict[f"single_stream_modulations.{mode}.linear.weight"] = f"single_stream_modulations.{mode}.lin.weight"
+diffsynth/utils/state_dict_converters/flux3_dit.py-16-    block_names = [(f"mode_blocks.{mode}.{i}", f"content_mode_blocks.{mode}.{i}") for mode in ("image", "image_cond") for i in range(5)]
+diffsynth/utils/state_dict_converters/flux3_dit.py-17-    block_names += [(f"txt_mode_blocks.{i}", f"txt_mode_blocks.{i}") for i in range(5)]
+diffsynth/utils/state_dict_converters/flux3_dit.py-18-    block_names += [(f"single_transformer_blocks.{i}", f"single_blocks.{i}") for i in range(28)]
+diffsynth/utils/state_dict_converters/flux3_dit.py-19-    for name, name_ in block_names:
+diffsynth/utils/state_dict_converters/flux3_dit.py-20-        rename_dict.update({
+diffsynth/utils/state_dict_converters/flux3_dit.py-21-            f"{name}.attn.to_q.weight": f"{name_}.q_proj.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-22-            f"{name}.attn.to_k.weight": f"{name_}.k_proj.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-23-            f"{name}.attn.to_v.weight": f"{name_}.v_proj.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-24-            f"{name}.attn.to_out.0.weight": f"{name_}.attn_out.weight",
+diffsynth/utils/state_dict_converters/flux3_dit.py-25-            f"{name}.attn.norm_q.weight": f"{name_}.norm.query_norm.scale",
+diffsynth/utils/state_dict_converters/flux3_dit.py-26-            f"{name}.attn.norm_k.weight": f"{name_}.norm.key_norm.scale",
+diffsynth/utils/state_dict_converters/flux3_dit.py-27-            f"{name}.ff.linear_in.weight": f"{name_}.mlp_in.weight",
+--
+diffsynth/utils/quant/serialization.py-69-
+diffsynth/utils/quant/serialization.py-70-
+diffsynth/utils/quant/serialization.py-71-def test_save_mixed_quantized_model():
+diffsynth/utils/quant/serialization.py-72-    mod_layers = [
+diffsynth/utils/quant/serialization.py-73-        "img_mod.1", "txt_mod.1", "norm_out.linear", "img_in", "txt_in", "proj_out",
+diffsynth/utils/quant/serialization.py:74:        "timestep_embedder.linear_1", "timestep_embedder.linear_2",
+diffsynth/utils/quant/serialization.py-75-    ]
+diffsynth/utils/quant/serialization.py-76-    dit_quantize = MixedQuantizeConfig(configs=[
+diffsynth/utils/quant/serialization.py-77-        QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
+diffsynth/utils/quant/serialization.py-78-        QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
+diffsynth/utils/quant/serialization.py-79-    ])
+diffsynth/utils/quant/serialization.py:80:    dit_config = ModelConfig(model_id="Qwen/Qwen-Image-2512", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors", quantize=dit_quantize)
+diffsynth/utils/quant/serialization.py:81:    print(save_quantized_model(dit_config, "models/DiffSynth-Studio/Qwen-Image-2512-mixed/qwen-image-2512-nf4-int8mod.safetensors"))
+--
+diffsynth/utils/state_dict_converters/flux_controlnet.py-3-
+diffsynth/utils/state_dict_converters/flux_controlnet.py-4-def FluxControlNetStateDictConverter(state_dict):
+diffsynth/utils/state_dict_converters/flux_controlnet.py-5-    global_rename_dict = {
+diffsynth/utils/state_dict_converters/flux_controlnet.py-6-        "context_embedder": "context_embedder",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-7-        "x_embedder": "x_embedder",
+diffsynth/utils/state_dict_converters/flux_controlnet.py:8:        "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
+diffsynth/utils/state_dict_converters/flux_controlnet.py:9:        "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
+diffsynth/utils/state_dict_converters/flux_controlnet.py:10:        "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
+diffsynth/utils/state_dict_converters/flux_controlnet.py:11:        "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-12-        "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-13-        "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-14-        "norm_out.linear": "final_norm_out.linear",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-15-        "proj_out": "final_proj_out",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-16-    }
+diffsynth/utils/state_dict_converters/flux_controlnet.py-17-    rename_dict = {
+diffsynth/utils/state_dict_converters/flux_controlnet.py-18-        "proj_out": "proj_out",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-19-        "norm1.linear": "norm1_a.linear",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-20-        "norm1_context.linear": "norm1_b.linear",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-21-        "attn.to_q": "attn.a_to_q",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-22-        "attn.to_k": "attn.a_to_k",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-23-        "attn.to_v": "attn.a_to_v",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-24-        "attn.to_out.0": "attn.a_to_out",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-25-        "attn.add_q_proj": "attn.b_to_q",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-26-        "attn.add_k_proj": "attn.b_to_k",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-27-        "attn.add_v_proj": "attn.b_to_v",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-28-        "attn.to_add_out": "attn.b_to_out",
+diffsynth/utils/state_dict_converters/flux_controlnet.py-29-        "ff.net.0.proj": "ff_a.0",
+--
+diffsynth/models/wan_video_dit_s2v.py-255-            mot.append(motion_lat)
+diffsynth/models/wan_video_dit_s2v.py-256-            mot_remb.append(motion_rope_emb)
+diffsynth/models/wan_video_dit_s2v.py-257-        return mot, mot_remb
+diffsynth/models/wan_video_dit_s2v.py-258-
+diffsynth/models/wan_video_dit_s2v.py-259-
+diffsynth/models/wan_video_dit_s2v.py:260:class AdaLayerNorm(nn.Module):
+diffsynth/models/wan_video_dit_s2v.py-261-
+diffsynth/models/wan_video_dit_s2v.py-262-    def __init__(
+diffsynth/models/wan_video_dit_s2v.py-263-        self,
+diffsynth/models/wan_video_dit_s2v.py-264-        embedding_dim: int,
+diffsynth/models/wan_video_dit_s2v.py-265-        output_dim: int,
+diffsynth/models/wan_video_dit_s2v.py-266-        norm_eps: float = 1e-5,
+diffsynth/models/wan_video_dit_s2v.py-267-    ):
+diffsynth/models/wan_video_dit_s2v.py-268-        super().__init__()
+diffsynth/models/wan_video_dit_s2v.py-269-        self.silu = nn.SiLU()
+diffsynth/models/wan_video_dit_s2v.py-270-        self.linear = nn.Linear(embedding_dim, output_dim)
+diffsynth/models/wan_video_dit_s2v.py-271-        self.norm = nn.LayerNorm(output_dim // 2, norm_eps, elementwise_affine=False)
+diffsynth/models/wan_video_dit_s2v.py-272-
+diffsynth/models/wan_video_dit_s2v.py-273-    def forward(self, x, temb):
+diffsynth/models/wan_video_dit_s2v.py-274-        temb = self.linear(F.silu(temb))
+diffsynth/models/wan_video_dit_s2v.py-275-        shift, scale = temb.chunk(2, dim=1)
+diffsynth/models/wan_video_dit_s2v.py-276-        shift = shift[:, None, :]
+diffsynth/models/wan_video_dit_s2v.py-277-        scale = scale[:, None, :]
+diffsynth/models/wan_video_dit_s2v.py-278-        x = self.norm(x) * (1 + scale) + shift
+--
+diffsynth/models/qwen_image_21_dit.py-77-
+diffsynth/models/qwen_image_21_dit.py-78-class QwenImage21TimestepProjEmbeddings(nn.Module):
+diffsynth/models/qwen_image_21_dit.py-79-    def __init__(self, embedding_dim: int):
+diffsynth/models/qwen_image_21_dit.py-80-        super().__init__()
+diffsynth/models/qwen_image_21_dit.py-81-        self.time_proj = QwenImage21TemporalTimesteps(timestep_dim=256)
+diffsynth/models/qwen_image_21_dit.py:82:        self.timestep_embedder = QwenImage21TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim, sample_proj_bias=False)
+diffsynth/models/qwen_image_21_dit.py-83-
+diffsynth/models/qwen_image_21_dit.py-84-    def forward(self, timestep: torch.Tensor, hidden_states: torch.Tensor) -> torch.Tensor:
+diffsynth/models/qwen_image_21_dit.py-85-        timesteps_proj = self.time_proj(timestep)
+diffsynth/models/qwen_image_21_dit.py:86:        return self.timestep_embedder(timesteps_proj.to(dtype=hidden_states.dtype))
+diffsynth/models/qwen_image_21_dit.py-87-
+diffsynth/models/qwen_image_21_dit.py-88-
+diffsynth/models/qwen_image_21_dit.py-89-class QwenImage21RMSNorm(nn.Module):
+diffsynth/models/qwen_image_21_dit.py-90-    def __init__(self, dim: int, eps: float = 1e-6):
+diffsynth/models/qwen_image_21_dit.py-91-        super().__init__()
+diffsynth/models/qwen_image_21_dit.py-92-        self.weight = nn.Parameter(torch.ones(dim))
+diffsynth/models/qwen_image_21_dit.py-93-        self.eps = eps
+diffsynth/models/qwen_image_21_dit.py-94-
+diffsynth/models/qwen_image_21_dit.py-95-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+diffsynth/models/qwen_image_21_dit.py-96-        variance = hidden_states.to(torch.float32).pow(2).mean(-1, keepdim=True)
+diffsynth/models/qwen_image_21_dit.py-97-        hidden_states = hidden_states * torch.rsqrt(variance + self.eps)
+diffsynth/models/qwen_image_21_dit.py-98-        if self.weight.dtype in (torch.float16, torch.bfloat16):
+diffsynth/models/qwen_image_21_dit.py-99-            hidden_states = hidden_states.to(self.weight.dtype)
+diffsynth/models/qwen_image_21_dit.py-100-        return hidden_states * self.weight
+diffsynth/models/qwen_image_21_dit.py-101-
+diffsynth/models/qwen_image_21_dit.py-102-
+diffsynth/models/qwen_image_21_dit.py-103-class QwenImage21ZeroCenterRMSNorm(nn.Module):
+diffsynth/models/qwen_image_21_dit.py-104-    def __init__(self, dim: int, eps: float = 1e-5):
+--
+diffsynth/models/boogu_image_dit.py-1156-            flip_sin_to_cos=True,
+diffsynth/models/boogu_image_dit.py-1157-            downscale_freq_shift=0.0,
+diffsynth/models/boogu_image_dit.py-1158-            scale=timestep_scale,
+diffsynth/models/boogu_image_dit.py-1159-        )
+diffsynth/models/boogu_image_dit.py-1160-
+diffsynth/models/boogu_image_dit.py:1161:        self.timestep_embedder = TimestepEmbedding(
+diffsynth/models/boogu_image_dit.py-1162-            in_channels=frequency_embedding_size, time_embed_dim=min(hidden_size, 1024)
+diffsynth/models/boogu_image_dit.py-1163-        )
+diffsynth/models/boogu_image_dit.py-1164-
+diffsynth/models/boogu_image_dit.py-1165-        self.caption_embedder = nn.Sequential(
+diffsynth/models/boogu_image_dit.py-1166-            RMSNorm(instruction_feat_dim, eps=norm_eps),
+diffsynth/models/boogu_image_dit.py-1167-            nn.Linear(instruction_feat_dim, hidden_size, bias=True),
+diffsynth/models/boogu_image_dit.py-1168-        )
+diffsynth/models/boogu_image_dit.py-1169-
+diffsynth/models/boogu_image_dit.py-1170-        self._initialize_weights()
+diffsynth/models/boogu_image_dit.py-1171-
+diffsynth/models/boogu_image_dit.py-1172-    def _initialize_weights(self):
+diffsynth/models/boogu_image_dit.py-1173-        nn.init.trunc_normal_(self.caption_embedder[1].weight, std=0.02)
+diffsynth/models/boogu_image_dit.py-1174-        nn.init.zeros_(self.caption_embedder[1].bias)
+diffsynth/models/boogu_image_dit.py-1175-
+diffsynth/models/boogu_image_dit.py-1176-    def forward(
+diffsynth/models/boogu_image_dit.py-1177-        self,
+diffsynth/models/boogu_image_dit.py-1178-        timestep: torch.Tensor,
+diffsynth/models/boogu_image_dit.py-1179-        instruction_hidden_states: torch.Tensor,
+diffsynth/models/boogu_image_dit.py-1180-        dtype: torch.dtype,
+diffsynth/models/boogu_image_dit.py-1181-    ) -> Tuple[torch.Tensor, torch.Tensor]:
+diffsynth/models/boogu_image_dit.py-1182-        timestep_proj = self.time_proj(timestep).to(dtype=dtype)
+diffsynth/models/boogu_image_dit.py:1183:        time_embed = self.timestep_embedder(timestep_proj)
+diffsynth/models/boogu_image_dit.py-1184-        caption_embed = self.caption_embedder(instruction_hidden_states)
+diffsynth/models/boogu_image_dit.py-1185-        return time_embed, caption_embed
+diffsynth/models/boogu_image_dit.py-1186-
+diffsynth/models/boogu_image_dit.py-1187-
+diffsynth/models/boogu_image_dit.py-1188-def apply_rotary_emb(
+diffsynth/models/boogu_image_dit.py-1189-    x: torch.Tensor,
+diffsynth/models/boogu_image_dit.py-1190-    freqs_cis: Union[torch.Tensor, Tuple[torch.Tensor]],
+diffsynth/models/boogu_image_dit.py-1191-    use_real: bool = True,
+diffsynth/models/boogu_image_dit.py-1192-    use_real_unbind_dim: int = -1,
+diffsynth/models/boogu_image_dit.py-1193-) -> Tuple[torch.Tensor, torch.Tensor]:
+diffsynth/models/boogu_image_dit.py-1194-    """
+diffsynth/models/boogu_image_dit.py-1195-    Apply rotary embeddings to input tensors using the given frequency tensor. This function applies rotary embeddings
+diffsynth/models/boogu_image_dit.py-1196-    to the given query or key 'x' tensors using the provided frequency tensor 'freqs_cis'. The input tensors are
+diffsynth/models/boogu_image_dit.py-1197-    reshaped as complex numbers, and the frequency tensor is reshaped for broadcasting compatibility. The resulting
+diffsynth/models/boogu_image_dit.py-1198-    tensors contain rotary embeddings and are returned as real tensors.
+diffsynth/models/boogu_image_dit.py-1199-
+diffsynth/models/boogu_image_dit.py-1200-    Args:
+diffsynth/models/boogu_image_dit.py-1201-        x (`torch.Tensor`):
+--
+diffsynth/models/flux2_dit.py-127-            scale=self.scale,
+diffsynth/models/flux2_dit.py-128-        )
+diffsynth/models/flux2_dit.py-129-        return t_emb
+diffsynth/models/flux2_dit.py-130-
+diffsynth/models/flux2_dit.py-131-
+diffsynth/models/flux2_dit.py:132:class AdaLayerNormContinuous(nn.Module):
+diffsynth/models/flux2_dit.py-133-    r"""
+diffsynth/models/flux2_dit.py-134-    Adaptive normalization layer with a norm layer (layer_norm or rms_norm).
+diffsynth/models/flux2_dit.py-135-
+diffsynth/models/flux2_dit.py-136-    Args:
+diffsynth/models/flux2_dit.py-137-        embedding_dim (`int`): Embedding dimension to use during projection.
+diffsynth/models/flux2_dit.py-138-        conditioning_embedding_dim (`int`): Dimension of the input condition.
+diffsynth/models/flux2_dit.py-139-        elementwise_affine (`bool`, defaults to `True`):
+diffsynth/models/flux2_dit.py-140-            Boolean flag to denote if affine transformation should be applied.
+diffsynth/models/flux2_dit.py-141-        eps (`float`, defaults to 1e-5): Epsilon factor.
+diffsynth/models/flux2_dit.py-142-        bias (`bias`, defaults to `True`): Boolean flag to denote if bias should be use.
+diffsynth/models/flux2_dit.py-143-        norm_type (`str`, defaults to `"layer_norm"`):
+diffsynth/models/flux2_dit.py-144-            Normalization layer to use. Values supported: "layer_norm", "rms_norm".
+diffsynth/models/flux2_dit.py-145-    """
+diffsynth/models/flux2_dit.py-146-
+diffsynth/models/flux2_dit.py-147-    def __init__(
+diffsynth/models/flux2_dit.py-148-        self,
+diffsynth/models/flux2_dit.py-149-        embedding_dim: int,
+diffsynth/models/flux2_dit.py-150-        conditioning_embedding_dim: int,
+--
+diffsynth/models/flux2_dit.py-792-        guidance_embeds: bool = True,
+diffsynth/models/flux2_dit.py-793-    ):
+diffsynth/models/flux2_dit.py-794-        super().__init__()
+diffsynth/models/flux2_dit.py-795-
+diffsynth/models/flux2_dit.py-796-        self.time_proj = Timesteps(num_channels=in_channels, flip_sin_to_cos=True, downscale_freq_shift=0)
+diffsynth/models/flux2_dit.py:797:        self.timestep_embedder = TimestepEmbedding(
+diffsynth/models/flux2_dit.py-798-            in_channels=in_channels, time_embed_dim=embedding_dim, sample_proj_bias=bias
+diffsynth/models/flux2_dit.py-799-        )
+diffsynth/models/flux2_dit.py-800-
+diffsynth/models/flux2_dit.py-801-        if guidance_embeds:
+diffsynth/models/flux2_dit.py-802-            self.guidance_embedder = TimestepEmbedding(
+diffsynth/models/flux2_dit.py-803-                in_channels=in_channels, time_embed_dim=embedding_dim, sample_proj_bias=bias
+diffsynth/models/flux2_dit.py-804-            )
+diffsynth/models/flux2_dit.py-805-        else:
+diffsynth/models/flux2_dit.py-806-            self.guidance_embedder = None
+diffsynth/models/flux2_dit.py-807-
+diffsynth/models/flux2_dit.py-808-    def forward(self, timestep: torch.Tensor, guidance: torch.Tensor) -> torch.Tensor:
+diffsynth/models/flux2_dit.py-809-        timesteps_proj = self.time_proj(timestep)
+diffsynth/models/flux2_dit.py:810:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(timestep.dtype))  # (N, D)
+diffsynth/models/flux2_dit.py-811-
+diffsynth/models/flux2_dit.py-812-        if guidance is not None and self.guidance_embedder is not None:
+diffsynth/models/flux2_dit.py-813-            guidance_proj = self.time_proj(guidance)
+diffsynth/models/flux2_dit.py-814-            guidance_emb = self.guidance_embedder(guidance_proj.to(guidance.dtype))  # (N, D)
+diffsynth/models/flux2_dit.py-815-            time_guidance_emb = timesteps_emb + guidance_emb
+diffsynth/models/flux2_dit.py-816-            return time_guidance_emb
+diffsynth/models/flux2_dit.py-817-        else:
+diffsynth/models/flux2_dit.py-818-            return timesteps_emb
+diffsynth/models/flux2_dit.py-819-
+diffsynth/models/flux2_dit.py-820-
+diffsynth/models/flux2_dit.py-821-class Flux2Modulation(nn.Module):
+diffsynth/models/flux2_dit.py-822-    def __init__(self, dim: int, mod_param_sets: int = 2, bias: bool = False):
+diffsynth/models/flux2_dit.py-823-        super().__init__()
+diffsynth/models/flux2_dit.py-824-        self.mod_param_sets = mod_param_sets
+diffsynth/models/flux2_dit.py-825-
+diffsynth/models/flux2_dit.py-826-        self.linear = nn.Linear(dim, dim * 3 * self.mod_param_sets, bias=bias)
+diffsynth/models/flux2_dit.py-827-        self.act_fn = nn.SiLU()
+diffsynth/models/flux2_dit.py-828-
+--
+diffsynth/models/ltx25_diffusion_video_vae.py-148-    ):
+diffsynth/models/ltx25_diffusion_video_vae.py-149-        super().__init__()
+diffsynth/models/ltx25_diffusion_video_vae.py-150-
+diffsynth/models/ltx25_diffusion_video_vae.py-151-        self.outdim = size_emb_dim
+diffsynth/models/ltx25_diffusion_video_vae.py-152-        self.time_proj = Timesteps(num_channels=256, flip_sin_to_cos=True, downscale_freq_shift=0)
+diffsynth/models/ltx25_diffusion_video_vae.py:153:        self.timestep_embedder = TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim)
+diffsynth/models/ltx25_diffusion_video_vae.py-154-
+diffsynth/models/ltx25_diffusion_video_vae.py-155-    def forward(
+diffsynth/models/ltx25_diffusion_video_vae.py-156-        self,
+diffsynth/models/ltx25_diffusion_video_vae.py-157-        timestep: torch.Tensor,
+diffsynth/models/ltx25_diffusion_video_vae.py-158-        hidden_dtype: torch.dtype,
+diffsynth/models/ltx25_diffusion_video_vae.py-159-    ) -> torch.Tensor:
+diffsynth/models/ltx25_diffusion_video_vae.py-160-        timesteps_proj = self.time_proj(timestep)
+diffsynth/models/ltx25_diffusion_video_vae.py:161:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(dtype=hidden_dtype))  # (N, D)
+diffsynth/models/ltx25_diffusion_video_vae.py-162-        return timesteps_emb
+diffsynth/models/ltx25_diffusion_video_vae.py-163-
+diffsynth/models/ltx25_diffusion_video_vae.py-164-
+diffsynth/models/ltx25_diffusion_video_vae.py-165-class VideoPixelShape(NamedTuple):
+diffsynth/models/ltx25_diffusion_video_vae.py-166-    batch: int
+diffsynth/models/ltx25_diffusion_video_vae.py-167-    frames: int
+diffsynth/models/ltx25_diffusion_video_vae.py-168-    height: int
+diffsynth/models/ltx25_diffusion_video_vae.py-169-    width: int
+diffsynth/models/ltx25_diffusion_video_vae.py-170-    fps: float
+diffsynth/models/ltx25_diffusion_video_vae.py-171-
+diffsynth/models/ltx25_diffusion_video_vae.py-172-
+diffsynth/models/ltx25_diffusion_video_vae.py-173-class SpatioTemporalScaleFactors(NamedTuple):
+diffsynth/models/ltx25_diffusion_video_vae.py-174-    time: int
+diffsynth/models/ltx25_diffusion_video_vae.py-175-    height: int
+diffsynth/models/ltx25_diffusion_video_vae.py-176-    width: int
+diffsynth/models/ltx25_diffusion_video_vae.py-177-
+diffsynth/models/ltx25_diffusion_video_vae.py-178-    @classmethod
+diffsynth/models/ltx25_diffusion_video_vae.py-179-    def default(cls) -> "SpatioTemporalScaleFactors":
+--
+diffsynth/models/general_modules.py-75-        x = self.act(x)
+diffsynth/models/general_modules.py-76-        x = self.linear_2(x)
+diffsynth/models/general_modules.py-77-        return x
+diffsynth/models/general_modules.py-78-
+diffsynth/models/general_modules.py-79-
+diffsynth/models/general_modules.py:80:class TimestepEmbeddings(torch.nn.Module):
+diffsynth/models/general_modules.py-81-    def __init__(self, dim_in, dim_out, computation_device=None, diffusers_compatible_format=False, scale=1, align_dtype_to_timestep=False, use_additional_t_cond=False):
+diffsynth/models/general_modules.py-82-        super().__init__()
+diffsynth/models/general_modules.py-83-        self.time_proj = TemporalTimesteps(num_channels=dim_in, flip_sin_to_cos=True, downscale_freq_shift=0, computation_device=computation_device, scale=scale, align_dtype_to_timestep=align_dtype_to_timestep)
+diffsynth/models/general_modules.py-84-        if diffusers_compatible_format:
+diffsynth/models/general_modules.py:85:            self.timestep_embedder = DiffusersCompatibleTimestepProj(dim_in, dim_out)
+diffsynth/models/general_modules.py-86-        else:
+diffsynth/models/general_modules.py:87:            self.timestep_embedder = torch.nn.Sequential(
+diffsynth/models/general_modules.py-88-                torch.nn.Linear(dim_in, dim_out), torch.nn.SiLU(), torch.nn.Linear(dim_out, dim_out)
+diffsynth/models/general_modules.py-89-            )
+diffsynth/models/general_modules.py-90-        self.use_additional_t_cond = use_additional_t_cond
+diffsynth/models/general_modules.py-91-        if use_additional_t_cond:
+diffsynth/models/general_modules.py-92-            self.addition_t_embedding = torch.nn.Embedding(2, dim_out)
+diffsynth/models/general_modules.py-93-
+diffsynth/models/general_modules.py-94-    def forward(self, timestep, dtype, addition_t_cond=None):
+diffsynth/models/general_modules.py-95-        time_emb = self.time_proj(timestep).to(dtype)
+diffsynth/models/general_modules.py:96:        time_emb = self.timestep_embedder(time_emb)
+diffsynth/models/general_modules.py-97-        if addition_t_cond is not None:
+diffsynth/models/general_modules.py-98-            addition_t_emb = self.addition_t_embedding(addition_t_cond)
+diffsynth/models/general_modules.py-99-            addition_t_emb = addition_t_emb.to(dtype=dtype)
+diffsynth/models/general_modules.py-100-            time_emb = time_emb + addition_t_emb
+diffsynth/models/general_modules.py-101-        return time_emb
+diffsynth/models/general_modules.py-102-
+diffsynth/models/general_modules.py-103-
+diffsynth/models/general_modules.py-104-class RMSNorm(torch.nn.Module):
+diffsynth/models/general_modules.py-105-    def __init__(self, dim, eps, elementwise_affine=True):
+diffsynth/models/general_modules.py-106-        super().__init__()
+diffsynth/models/general_modules.py-107-        self.eps = eps
+diffsynth/models/general_modules.py-108-        if elementwise_affine:
+diffsynth/models/general_modules.py-109-            self.weight = torch.nn.Parameter(torch.ones((dim,)))
+diffsynth/models/general_modules.py-110-        else:
+diffsynth/models/general_modules.py-111-            self.weight = None
+diffsynth/models/general_modules.py-112-
+diffsynth/models/general_modules.py-113-    def forward(self, hidden_states):
+diffsynth/models/general_modules.py-114-        input_dtype = hidden_states.dtype
+--
+diffsynth/models/general_modules.py-118-        if self.weight is not None:
+diffsynth/models/general_modules.py-119-            hidden_states = hidden_states * self.weight
+diffsynth/models/general_modules.py-120-        return hidden_states
+diffsynth/models/general_modules.py-121-
+diffsynth/models/general_modules.py-122-
+diffsynth/models/general_modules.py:123:class AdaLayerNorm(torch.nn.Module):
+diffsynth/models/general_modules.py-124-    def __init__(self, dim, single=False, dual=False):
+diffsynth/models/general_modules.py-125-        super().__init__()
+diffsynth/models/general_modules.py-126-        self.single = single
+diffsynth/models/general_modules.py-127-        self.dual = dual
+diffsynth/models/general_modules.py-128-        self.linear = torch.nn.Linear(dim, dim * [[6, 2][single], 9][dual])
+diffsynth/models/general_modules.py-129-        self.norm = torch.nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+diffsynth/models/general_modules.py-130-
+diffsynth/models/general_modules.py-131-    def forward(self, x, emb):
+diffsynth/models/general_modules.py-132-        emb = self.linear(torch.nn.functional.silu(emb))
+diffsynth/models/general_modules.py-133-        if self.single:
+diffsynth/models/general_modules.py-134-            scale, shift = emb.unsqueeze(1).chunk(2, dim=2)
+diffsynth/models/general_modules.py-135-            x = self.norm(x) * (1 + scale) + shift
+diffsynth/models/general_modules.py-136-            return x
+diffsynth/models/general_modules.py-137-        elif self.dual:
+diffsynth/models/general_modules.py-138-            shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp, shift_msa2, scale_msa2, gate_msa2 = emb.unsqueeze(1).chunk(9, dim=2)
+diffsynth/models/general_modules.py-139-            norm_x = self.norm(x)
+diffsynth/models/general_modules.py-140-            x = norm_x * (1 + scale_msa) + shift_msa
+diffsynth/models/general_modules.py-141-            norm_x2 = norm_x * (1 + scale_msa2) + shift_msa2
+--
+diffsynth/models/ltx2_dit.py-138-    ):
+diffsynth/models/ltx2_dit.py-139-        super().__init__()
+diffsynth/models/ltx2_dit.py-140-
+diffsynth/models/ltx2_dit.py-141-        self.outdim = size_emb_dim
+diffsynth/models/ltx2_dit.py-142-        self.time_proj = Timesteps(num_channels=256, flip_sin_to_cos=True, downscale_freq_shift=0)
+diffsynth/models/ltx2_dit.py:143:        self.timestep_embedder = TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim)
+diffsynth/models/ltx2_dit.py-144-
+diffsynth/models/ltx2_dit.py-145-    def forward(
+diffsynth/models/ltx2_dit.py-146-        self,
+diffsynth/models/ltx2_dit.py-147-        timestep: torch.Tensor,
+diffsynth/models/ltx2_dit.py-148-        hidden_dtype: torch.dtype,
+diffsynth/models/ltx2_dit.py-149-    ) -> torch.Tensor:
+diffsynth/models/ltx2_dit.py-150-        timesteps_proj = self.time_proj(timestep)
+diffsynth/models/ltx2_dit.py:151:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(dtype=hidden_dtype))  # (N, D)
+diffsynth/models/ltx2_dit.py-152-        return timesteps_emb
+diffsynth/models/ltx2_dit.py-153-
+diffsynth/models/ltx2_dit.py-154-
+diffsynth/models/ltx2_dit.py-155-class PerturbationType(Enum):
+diffsynth/models/ltx2_dit.py-156-    """Types of attention perturbations for STG (Spatio-Temporal Guidance)."""
+diffsynth/models/ltx2_dit.py-157-
+diffsynth/models/ltx2_dit.py-158-    SKIP_A2V_CROSS_ATTN = "skip_a2v_cross_attn"
+diffsynth/models/ltx2_dit.py-159-    SKIP_V2A_CROSS_ATTN = "skip_v2a_cross_attn"
+diffsynth/models/ltx2_dit.py-160-    SKIP_VIDEO_SELF_ATTN = "skip_video_self_attn"
+diffsynth/models/ltx2_dit.py-161-    SKIP_AUDIO_SELF_ATTN = "skip_audio_self_attn"
+diffsynth/models/ltx2_dit.py-162-
+diffsynth/models/ltx2_dit.py-163-
+diffsynth/models/ltx2_dit.py-164-@dataclass(frozen=True)
+diffsynth/models/ltx2_dit.py-165-class Perturbation:
+diffsynth/models/ltx2_dit.py-166-    """A single perturbation specifying which attention type to skip and in which blocks."""
+diffsynth/models/ltx2_dit.py-167-
+diffsynth/models/ltx2_dit.py-168-    type: PerturbationType
+diffsynth/models/ltx2_dit.py-169-    blocks: list[int] | None  # None means all blocks
+--
+diffsynth/models/ltx2_dit.py-235-def adaln_embedding_coefficient(cross_attention_adaln: bool) -> int:
+diffsynth/models/ltx2_dit.py-236-    """Total number of AdaLN parameters per block."""
+diffsynth/models/ltx2_dit.py-237-    return ADALN_NUM_BASE_PARAMS + (ADALN_NUM_CROSS_ATTN_PARAMS if cross_attention_adaln else 0)
+diffsynth/models/ltx2_dit.py-238-
+diffsynth/models/ltx2_dit.py-239-
+diffsynth/models/ltx2_dit.py:240:class AdaLayerNormSingle(torch.nn.Module):
+diffsynth/models/ltx2_dit.py-241-    r"""
+diffsynth/models/ltx2_dit.py-242-    Norm layer adaptive layer norm single (adaLN-single).
+diffsynth/models/ltx2_dit.py-243-    As proposed in PixArt-Alpha (see: https://arxiv.org/abs/2310.00426; Section 2.3).
+diffsynth/models/ltx2_dit.py-244-    Parameters:
+diffsynth/models/ltx2_dit.py-245-        embedding_dim (`int`): The size of each embedding vector.
+diffsynth/models/ltx2_dit.py-246-        use_additional_conditions (`bool`): To use additional conditions for normalization or not.
+diffsynth/models/ltx2_dit.py-247-    """
+diffsynth/models/ltx2_dit.py-248-
+diffsynth/models/ltx2_dit.py-249-    def __init__(self, embedding_dim: int, embedding_coefficient: int = 6):
+diffsynth/models/ltx2_dit.py-250-        super().__init__()
+diffsynth/models/ltx2_dit.py-251-
+diffsynth/models/ltx2_dit.py-252-        self.emb = PixArtAlphaCombinedTimestepSizeEmbeddings(
+diffsynth/models/ltx2_dit.py-253-            embedding_dim,
+diffsynth/models/ltx2_dit.py-254-            size_emb_dim=embedding_dim // 3,
+diffsynth/models/ltx2_dit.py-255-        )
+diffsynth/models/ltx2_dit.py-256-
+diffsynth/models/ltx2_dit.py-257-        self.silu = torch.nn.SiLU()
+diffsynth/models/ltx2_dit.py-258-        self.linear = torch.nn.Linear(embedding_dim, embedding_coefficient * embedding_dim, bias=True)
+--
+diffsynth/models/sensenova_u1_dit.py-728-                num_channels=num_channels,
+diffsynth/models/sensenova_u1_dit.py-729-                downsample_ratio=downsample_ratio,
+diffsynth/models/sensenova_u1_dit.py-730-                rope_theta_vision=rope_theta_vision,
+diffsynth/models/sensenova_u1_dit.py-731-                max_position_embeddings_vision=max_position_embeddings_vision,
+diffsynth/models/sensenova_u1_dit.py-732-            ),
+diffsynth/models/sensenova_u1_dit.py:733:            "timestep_embedder": SenseNovaU1TimestepEmbedder(hidden_size),
+diffsynth/models/sensenova_u1_dit.py-734-        }
+diffsynth/models/sensenova_u1_dit.py-735-        if add_noise_scale_embedding:
+diffsynth/models/sensenova_u1_dit.py-736-            fm_modules["noise_scale_embedder"] = SenseNovaU1TimestepEmbedder(hidden_size)
+diffsynth/models/sensenova_u1_dit.py-737-        fm_modules["fm_head"] = SenseNovaU1ConvDecoder(hidden_size)
+diffsynth/models/sensenova_u1_dit.py-738-        self.fm_modules = nn.ModuleDict(fm_modules)
+diffsynth/models/sensenova_u1_dit.py-739-
+diffsynth/models/sensenova_u1_dit.py-740-    def get_input_embeddings(self):
+diffsynth/models/sensenova_u1_dit.py-741-        return self.language_model.model.embed_tokens
+diffsynth/models/sensenova_u1_dit.py-742-
+diffsynth/models/sensenova_u1_dit.py-743-    def embed_tokens(self, input_ids):
+diffsynth/models/sensenova_u1_dit.py-744-        return self.language_model.model.embed_tokens(input_ids)
+diffsynth/models/sensenova_u1_dit.py-745-
+diffsynth/models/sensenova_u1_dit.py-746-    def compute_noise_scale(self, height, width):
+diffsynth/models/sensenova_u1_dit.py-747-        grid_h = height // self.patch_size
+diffsynth/models/sensenova_u1_dit.py-748-        grid_w = width // self.patch_size
+diffsynth/models/sensenova_u1_dit.py-749-        noise_scale = self.noise_scale
+diffsynth/models/sensenova_u1_dit.py-750-        if self.noise_scale_mode in ("resolution", "dynamic", "dynamic_sqrt"):
+diffsynth/models/sensenova_u1_dit.py-751-            base = float(self.noise_scale_base_image_seq_len)
+--
+diffsynth/models/sensenova_u1_dit.py-761-    def extract_gen_feature(self, pixel_values, grid_hw):
+diffsynth/models/sensenova_u1_dit.py-762-        return self.fm_modules["vision_model_mot_gen"](pixel_values=pixel_values, grid_hw=grid_hw)
+diffsynth/models/sensenova_u1_dit.py-763-
+diffsynth/models/sensenova_u1_dit.py-764-    def embed_timestep(self, timestep, noise_scale, num_tokens, batch_size=1):
+diffsynth/models/sensenova_u1_dit.py-765-        t_expanded = timestep.expand(batch_size * num_tokens)
+diffsynth/models/sensenova_u1_dit.py:766:        embeddings = self.fm_modules["timestep_embedder"](t_expanded).view(batch_size, num_tokens, -1)
+diffsynth/models/sensenova_u1_dit.py-767-        if self.add_noise_scale_embedding:
+diffsynth/models/sensenova_u1_dit.py-768-            noise_scale_tensor = torch.full_like(t_expanded, noise_scale / self.noise_scale_max_value)
+diffsynth/models/sensenova_u1_dit.py-769-            noise_embeddings = self.fm_modules["noise_scale_embedder"](noise_scale_tensor)
+diffsynth/models/sensenova_u1_dit.py-770-            embeddings = embeddings + noise_embeddings.view(batch_size, num_tokens, -1)
+diffsynth/models/sensenova_u1_dit.py-771-        return embeddings
+diffsynth/models/sensenova_u1_dit.py-772-
+diffsynth/models/sensenova_u1_dit.py-773-    @sequence_parallel_disabled()
+diffsynth/models/sensenova_u1_dit.py-774-    def encode_prefix(
+diffsynth/models/sensenova_u1_dit.py-775-        self,
+diffsynth/models/sensenova_u1_dit.py-776-        input_ids=None,
+diffsynth/models/sensenova_u1_dit.py-777-        inputs_embeds=None,
+diffsynth/models/sensenova_u1_dit.py-778-        indexes=None,
+diffsynth/models/sensenova_u1_dit.py-779-        attention_mask=None,
+diffsynth/models/sensenova_u1_dit.py-780-        past_key_values=None,
+diffsynth/models/sensenova_u1_dit.py-781-        use_gradient_checkpointing=False,
+diffsynth/models/sensenova_u1_dit.py-782-        use_gradient_checkpointing_offload=False,
+diffsynth/models/sensenova_u1_dit.py-783-    ):
+diffsynth/models/sensenova_u1_dit.py-784-        hidden_states, past_key_values = self.language_model.model(
+--
+diffsynth/models/flux_dit.py-193-        hidden_states = hidden_states.to(q.dtype)
+diffsynth/models/flux_dit.py-194-        return hidden_states
+diffsynth/models/flux_dit.py-195-
+diffsynth/models/flux_dit.py-196-
+diffsynth/models/flux_dit.py-197-
+diffsynth/models/flux_dit.py:198:class AdaLayerNormSingle(torch.nn.Module):
+diffsynth/models/flux_dit.py-199-    def __init__(self, dim):
+diffsynth/models/flux_dit.py-200-        super().__init__()
+diffsynth/models/flux_dit.py-201-        self.silu = torch.nn.SiLU()
+diffsynth/models/flux_dit.py-202-        self.linear = torch.nn.Linear(dim, 3 * dim, bias=True)
+diffsynth/models/flux_dit.py-203-        self.norm = torch.nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
+diffsynth/models/flux_dit.py-204-
+diffsynth/models/flux_dit.py-205-
+diffsynth/models/flux_dit.py-206-    def forward(self, x, emb):
+diffsynth/models/flux_dit.py-207-        emb = self.linear(self.silu(emb))
+diffsynth/models/flux_dit.py-208-        shift_msa, scale_msa, gate_msa = emb.chunk(3, dim=1)
+diffsynth/models/flux_dit.py-209-        x = self.norm(x) * (1 + scale_msa[:, None]) + shift_msa[:, None]
+diffsynth/models/flux_dit.py-210-        return x, gate_msa
+diffsynth/models/flux_dit.py-211-
+diffsynth/models/flux_dit.py-212-
+diffsynth/models/flux_dit.py-213-
+diffsynth/models/flux_dit.py-214-@sequence_parallel_recipe(
+diffsynth/models/flux_dit.py-215-    split_dimensions_for_inputs={"hidden_states_a": 1, "hidden_states_b": 1, "image_rotary_emb": 2},
+diffsynth/models/flux_dit.py-216-    gather_dimensions_for_outputs={"hidden_states_a": 1, "hidden_states_b": 1},
+--
+diffsynth/models/flux_dit.py-274-
+diffsynth/models/flux_dit.py-275-        return hidden_states_a, hidden_states_b
+diffsynth/models/flux_dit.py-276-
+diffsynth/models/flux_dit.py-277-
+diffsynth/models/flux_dit.py-278-
+diffsynth/models/flux_dit.py:279:class AdaLayerNormContinuous(torch.nn.Module):
+diffsynth/models/flux_dit.py-280-    def __init__(self, dim):
+diffsynth/models/flux_dit.py-281-        super().__init__()
+diffsynth/models/flux_dit.py-282-        self.silu = torch.nn.SiLU()
+diffsynth/models/flux_dit.py-283-        self.linear = torch.nn.Linear(dim, dim * 2, bias=True)
+diffsynth/models/flux_dit.py-284-        self.norm = torch.nn.LayerNorm(dim, eps=1e-6, elementwise_affine=False)
+diffsynth/models/flux_dit.py-285-
+diffsynth/models/flux_dit.py-286-    def forward(self, x, conditioning):
+diffsynth/models/flux_dit.py-287-        emb = self.linear(self.silu(conditioning))
+diffsynth/models/flux_dit.py-288-        shift, scale = torch.chunk(emb, 2, dim=1)
+diffsynth/models/flux_dit.py-289-        x = self.norm(x) * (1 + scale)[:, None] + shift[:, None]
+diffsynth/models/flux_dit.py-290-        return x
+diffsynth/models/flux_dit.py-291-
+diffsynth/models/flux_dit.py-292-
+diffsynth/models/flux_dit.py-293-
+diffsynth/models/flux_dit.py-294-class FluxDiT(torch.nn.Module):
+diffsynth/models/flux_dit.py-295-
+diffsynth/models/flux_dit.py-296-    _repeated_blocks = ["FluxJointTransformerBlock", "FluxSingleTransformerBlock"]
+diffsynth/models/flux_dit.py-297-
+--
+diffsynth/models/mova_dual_tower_bridge.py-247-        x = self.attn(q, k, v)
+diffsynth/models/mova_dual_tower_bridge.py-248-        return self.o(x)
+diffsynth/models/mova_dual_tower_bridge.py-249-
+diffsynth/models/mova_dual_tower_bridge.py-250-
+diffsynth/models/mova_dual_tower_bridge.py-251-# from diffusers.models.attention import AdaLayerNorm
+diffsynth/models/mova_dual_tower_bridge.py:252:class AdaLayerNorm(nn.Module):
+diffsynth/models/mova_dual_tower_bridge.py-253-    r"""
+diffsynth/models/mova_dual_tower_bridge.py-254-    Norm layer modified to incorporate timestep embeddings.
+diffsynth/models/mova_dual_tower_bridge.py-255-
+diffsynth/models/mova_dual_tower_bridge.py-256-    Parameters:
+diffsynth/models/mova_dual_tower_bridge.py-257-        embedding_dim (`int`): The size of each embedding vector.
+diffsynth/models/mova_dual_tower_bridge.py-258-        num_embeddings (`int`, *optional*): The size of the embeddings dictionary.
+diffsynth/models/mova_dual_tower_bridge.py-259-        output_dim (`int`, *optional*):
+diffsynth/models/mova_dual_tower_bridge.py-260-        norm_elementwise_affine (`bool`, defaults to `False):
+diffsynth/models/mova_dual_tower_bridge.py-261-        norm_eps (`bool`, defaults to `False`):
+diffsynth/models/mova_dual_tower_bridge.py-262-        chunk_dim (`int`, defaults to `0`):
+diffsynth/models/mova_dual_tower_bridge.py-263-    """
+diffsynth/models/mova_dual_tower_bridge.py-264-
+diffsynth/models/mova_dual_tower_bridge.py-265-    def __init__(
+diffsynth/models/mova_dual_tower_bridge.py-266-        self,
+diffsynth/models/mova_dual_tower_bridge.py-267-        embedding_dim: int,
+diffsynth/models/mova_dual_tower_bridge.py-268-        num_embeddings: Optional[int] = None,
+diffsynth/models/mova_dual_tower_bridge.py-269-        output_dim: Optional[int] = None,
+diffsynth/models/mova_dual_tower_bridge.py-270-        norm_elementwise_affine: bool = False,
+--
+diffsynth/models/flux_controlnet.py-271-    def from_diffusers(self, state_dict):
+diffsynth/models/flux_controlnet.py-272-        hash_value = hash_state_dict_keys(state_dict)
+diffsynth/models/flux_controlnet.py-273-        global_rename_dict = {
+diffsynth/models/flux_controlnet.py-274-            "context_embedder": "context_embedder",
+diffsynth/models/flux_controlnet.py-275-            "x_embedder": "x_embedder",
+diffsynth/models/flux_controlnet.py:276:            "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
+diffsynth/models/flux_controlnet.py:277:            "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
+diffsynth/models/flux_controlnet.py:278:            "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
+diffsynth/models/flux_controlnet.py:279:            "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
+diffsynth/models/flux_controlnet.py-280-            "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
+diffsynth/models/flux_controlnet.py-281-            "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
+diffsynth/models/flux_controlnet.py-282-            "norm_out.linear": "final_norm_out.linear",
+diffsynth/models/flux_controlnet.py-283-            "proj_out": "final_proj_out",
+diffsynth/models/flux_controlnet.py-284-        }
+diffsynth/models/flux_controlnet.py-285-        rename_dict = {
+diffsynth/models/flux_controlnet.py-286-            "proj_out": "proj_out",
+diffsynth/models/flux_controlnet.py-287-            "norm1.linear": "norm1_a.linear",
+diffsynth/models/flux_controlnet.py-288-            "norm1_context.linear": "norm1_b.linear",
+diffsynth/models/flux_controlnet.py-289-            "attn.to_q": "attn.a_to_q",
+diffsynth/models/flux_controlnet.py-290-            "attn.to_k": "attn.a_to_k",
+diffsynth/models/flux_controlnet.py-291-            "attn.to_v": "attn.a_to_v",
+diffsynth/models/flux_controlnet.py-292-            "attn.to_out.0": "attn.a_to_out",
+diffsynth/models/flux_controlnet.py-293-            "attn.add_q_proj": "attn.b_to_q",
+diffsynth/models/flux_controlnet.py-294-            "attn.add_k_proj": "attn.b_to_k",
+diffsynth/models/flux_controlnet.py-295-            "attn.add_v_proj": "attn.b_to_v",
+diffsynth/models/flux_controlnet.py-296-            "attn.to_add_out": "attn.b_to_out",
+diffsynth/models/flux_controlnet.py-297-            "ff.net.0.proj": "ff_a.0",
+
+✅ Process 60183 has finished execution
