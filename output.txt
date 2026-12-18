@@ -1,14 +1,440 @@
-Process started with PID 60183 (shell: /bin/bash)
+Process started with PID 61350 (shell: /bin/bash)
 Initial output:
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-13-        else:
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-14-            continue
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-15-
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-16-        if name.startswith("coarse_") or name.endswith((".gate_msa", ".gate_mlp", ".gate_ctx")):
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-17-            continue
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py:18:        name = name.replace("t_embedder.mlp.0.", "t_embedder.timestep_embedder.linear_1.")
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py:19:        name = name.replace("t_embedder.mlp.2.", "t_embedder.timestep_embedder.linear_2.")
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-20-        converted[name] = state_dict[source_name]
-diffsynth/utils/state_dict_converters/ltx25_diffusion_video_vae.py-21-    return converted
+diffsynth/core/quant/config.py-17-def register_quant_method(name, backend, config_factory, label=""):
+diffsynth/core/quant/config.py-18-    QUANT_METHODS[name] = QuantMethodSpec(backend=backend, config_factory=config_factory, label=label)
+diffsynth/core/quant/config.py-19-
+diffsynth/core/quant/config.py-20-
+diffsynth/core/quant/config.py-21-def describe_quant_method(name):
+diffsynth/core/quant/config.py:22:    """Print a method's backend, label, and the accepted `backend_config_kwargs` with defaults."""
+diffsynth/core/quant/config.py-23-    from . import backends
+diffsynth/core/quant/config.py-24-    backends.load_all_backends()
+diffsynth/core/quant/config.py-25-    if name not in QUANT_METHODS:
+diffsynth/core/quant/config.py-26-        raise ValueError(f"Unknown quantization method: {name}. Available methods:\n{_available_methods()}")
+diffsynth/core/quant/config.py-27-    spec = QUANT_METHODS[name]
+--
+diffsynth/core/quant/config.py-36-    lines.append(f"backend config: {cls.__module__}.{cls.__qualname__}")
+diffsynth/core/quant/config.py-37-    all_fields = fields(config)
+diffsynth/core/quant/config.py-38-    user_fields = [f for f in all_fields if f.init]
+diffsynth/core/quant/config.py-39-    pinned_fields = [f for f in all_fields if not f.init]
+diffsynth/core/quant/config.py-40-    if user_fields:
+diffsynth/core/quant/config.py:41:        lines.append("backend_config_kwargs (user-tunable):")
+diffsynth/core/quant/config.py-42-        width = max(len(f.name) for f in user_fields)
+diffsynth/core/quant/config.py-43-        lines += [f"  {f.name:<{width}} = {getattr(config, f.name)!r}" for f in user_fields]
+diffsynth/core/quant/config.py-44-    if pinned_fields:
+diffsynth/core/quant/config.py-45-        lines.append("pinned by method (not overridable):")
+diffsynth/core/quant/config.py-46-        lines += [f"  {f.name} = {getattr(config, f.name)!r}" for f in pinned_fields]
+--
+diffsynth/core/quant/config.py-110-    Fields:
+diffsynth/core/quant/config.py-111-        method: name from QUANT_METHODS, determines backend + scheme + backend config.
+diffsynth/core/quant/config.py-112-        mode: "dynamic" keeps the backend-native quantized Linear, which dequantizes
+diffsynth/core/quant/config.py-113-            its weight on every forward; "dequant_once" dequantizes to a plain fp
+diffsynth/core/quant/config.py-114-            `nn.Linear` right after the weights are quantized or loaded.
+diffsynth/core/quant/config.py:115:        target_modules / exclude_modules: list of module names; a layer is matched if
+diffsynth/core/quant/config.py-116-            its full dotted name equals an entry, or ends with "." + entry
+diffsynth/core/quant/config.py-117-            (e.g. "img_mod.1" matches "transformer_blocks.0.img_mod.1").
+diffsynth/core/quant/config.py:118:        backend_config_kwargs: passed through to the method's backend config factory
+diffsynth/core/quant/config.py-119-            (e.g. nf4 blocksize); `describe_quant_method(name)` prints what a method
+diffsynth/core/quant/config.py-120-            accepts.
+diffsynth/core/quant/config.py-121-        load_prequantized: the checkpoint already holds quantized weights; load them
+diffsynth/core/quant/config.py-122-            directly instead of quantizing fp weights online.
+diffsynth/core/quant/config.py-123-    """
+diffsynth/core/quant/config.py-124-    method: str = None
+diffsynth/core/quant/config.py-125-    mode: str = "dynamic"
+diffsynth/core/quant/config.py-126-    target_modules: Optional[list] = None
+diffsynth/core/quant/config.py:127:    exclude_modules: Optional[list] = None
+diffsynth/core/quant/config.py:128:    backend_config_kwargs: dict = field(default_factory=dict)
+diffsynth/core/quant/config.py-129-    load_prequantized: bool = False
+diffsynth/core/quant/config.py-130-
+diffsynth/core/quant/config.py-131-    def __post_init__(self):
+diffsynth/core/quant/config.py-132-        if self.method is None:
+diffsynth/core/quant/config.py-133-            raise ValueError(f"`QuantizeConfig.method` is required. Available methods:\n{_available_methods()}")
+diffsynth/core/quant/config.py-134-        if self.mode not in ("dynamic", "dequant_once"):
+diffsynth/core/quant/config.py-135-            raise ValueError(f"`QuantizeConfig.mode` should be `dynamic` or `dequant_once`, but got `{self.mode}`.")
+diffsynth/core/quant/config.py:136:        for field_name in ("target_modules", "exclude_modules"):
+diffsynth/core/quant/config.py-137-            value = getattr(self, field_name)
+diffsynth/core/quant/config.py-138-            if value is not None and not isinstance(value, list):
+diffsynth/core/quant/config.py-139-                raise ValueError(f"`QuantizeConfig.{field_name}` should be a list of module names, but got `{type(value).__name__}`.")
+diffsynth/core/quant/config.py-140-        self.backend = self._build_backend()
+diffsynth/core/quant/config.py-141-
+--
+diffsynth/core/quant/config.py-148-        if spec.backend not in QUANT_BACKENDS:
+diffsynth/core/quant/config.py-149-            raise ValueError(f"Quantization backend `{spec.backend}` (required by method `{self.method}`) is not registered.")
+diffsynth/core/quant/config.py-150-        backend = QUANT_BACKENDS[spec.backend]()
+diffsynth/core/quant/config.py-151-        backend.validate_environment()
+diffsynth/core/quant/config.py-152-        backend.announce_environment()
+diffsynth/core/quant/config.py:153:        backend.config = spec.config_factory(dict(self.backend_config_kwargs))
+diffsynth/core/quant/config.py-154-        return backend
+diffsynth/core/quant/config.py-155-
+diffsynth/core/quant/config.py-156-    def quantize_model(self, model: torch.nn.Module, compute_device=None, model_device=None):
+diffsynth/core/quant/config.py-157-        """
+diffsynth/core/quant/config.py-158-        Quantize the targeted `nn.Linear` layers of an fp model in place, keeping each
+--
+diffsynth/core/quant/config.py-315-            return False
+diffsynth/core/quant/config.py-316-        if self.is_quantized_linear(module):
+diffsynth/core/quant/config.py-317-            return False
+diffsynth/core/quant/config.py-318-        if self.target_modules is not None and not self._name_matches(full_name, self.target_modules):
+diffsynth/core/quant/config.py-319-            return False
+diffsynth/core/quant/config.py:320:        if self._name_matches(full_name, self.exclude_modules):
+diffsynth/core/quant/config.py-321-            return False
+diffsynth/core/quant/config.py-322-        return True
+diffsynth/core/quant/config.py-323-
+diffsynth/core/quant/config.py-324-    def _replace_target_linears(self, model, transform):
+diffsynth/core/quant/config.py-325-        replaced = [
+--
+diffsynth/core/quant/config.py-357-    methods to different layers, e.g. nf4 for attention/MLP and int8 for the
+diffsynth/core/quant/config.py-358-    quantization-sensitive modulation layers:
+diffsynth/core/quant/config.py-359-
+diffsynth/core/quant/config.py-360-        mod_layers = ["img_mod.1", "txt_mod.1", ...]
+diffsynth/core/quant/config.py-361-        cfg = MixedQuantizeConfig(configs=[
+diffsynth/core/quant/config.py:362:            QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
+diffsynth/core/quant/config.py-363-            QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
+diffsynth/core/quant/config.py-364-        ])
+diffsynth/core/quant/config.py-365-        cfg.quantize_model(model, compute_device="cuda")
+diffsynth/core/quant/config.py-366-
+diffsynth/core/quant/config.py-367-    The passes run in `configs` order. Their matched layer sets must be pairwise
+--
+diffsynth/core/quant/base.py-15-    def from_kwargs(cls, kwargs):
+diffsynth/core/quant/base.py-16-        accepted = {f.name for f in fields(cls) if f.init}
+diffsynth/core/quant/base.py-17-        unknown = set(kwargs) - accepted
+diffsynth/core/quant/base.py-18-        if unknown:
+diffsynth/core/quant/base.py-19-            raise ValueError(
+diffsynth/core/quant/base.py:20:                f"`backend_config_kwargs` {sorted(unknown)} are not accepted by `{cls.__name__}`. Accepted: {sorted(accepted) or '(none)'}."
+diffsynth/core/quant/base.py-21-            )
+diffsynth/core/quant/base.py-22-        return cls(**kwargs)
+diffsynth/core/quant/base.py-23-
+diffsynth/core/quant/base.py-24-
+diffsynth/core/quant/base.py-25-class QuantBackend(ABC):
+--
+diffsynth/utils/quant/serialization.py-56-
+diffsynth/utils/quant/serialization.py-57-def test_save_quantized_model():
+diffsynth/utils/quant/serialization.py-58-    dit_quantize = QuantizeConfig(
+diffsynth/utils/quant/serialization.py-59-        method="bitsandbytes_nf4",
+diffsynth/utils/quant/serialization.py-60-        mode="dynamic",
+diffsynth/utils/quant/serialization.py:61:        exclude_modules=[
+diffsynth/utils/quant/serialization.py-62-            "time_embedder.proj_in", "time_embedder.proj_out",
+diffsynth/utils/quant/serialization.py-63-            "video_patch_proj", "audio_patch_proj", "condition_proj",
+diffsynth/utils/quant/serialization.py-64-            "final_layer.video_out", "final_layer.audio_out",
+diffsynth/utils/quant/serialization.py-65-        ],
+diffsynth/utils/quant/serialization.py-66-    )
+--
+diffsynth/utils/quant/serialization.py-72-    mod_layers = [
+diffsynth/utils/quant/serialization.py-73-        "img_mod.1", "txt_mod.1", "norm_out.linear", "img_in", "txt_in", "proj_out",
+diffsynth/utils/quant/serialization.py-74-        "timestep_embedder.linear_1", "timestep_embedder.linear_2",
+diffsynth/utils/quant/serialization.py-75-    ]
+diffsynth/utils/quant/serialization.py-76-    dit_quantize = MixedQuantizeConfig(configs=[
+diffsynth/utils/quant/serialization.py:77:        QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
+diffsynth/utils/quant/serialization.py-78-        QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
+diffsynth/utils/quant/serialization.py-79-    ])
+diffsynth/utils/quant/serialization.py-80-    dit_config = ModelConfig(model_id="Qwen/Qwen-Image-2512", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors", quantize=dit_quantize)
+diffsynth/utils/quant/serialization.py-81-    print(save_quantized_model(dit_config, "models/DiffSynth-Studio/Qwen-Image-2512-mixed/qwen-image-2512-nf4-int8mod.safetensors"))
+--
+diffsynth/core/quant/backends/torchao.py-103-        if module.bias is not None:
+diffsynth/core/quant/backends/torchao.py-104-            linear.bias = torch.nn.Parameter(module.bias.data.to(dtype=compute_dtype, device=fp_weight.device), requires_grad=False)
+diffsynth/core/quant/backends/torchao.py-105-        return linear if model_device is None else linear.to(device=model_device)
+diffsynth/core/quant/backends/torchao.py-106-
+diffsynth/core/quant/backends/torchao.py-107-
+diffsynth/core/quant/backends/torchao.py:108:def _int8_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:109:    backend_config_kwargs.setdefault("version", 2)
+diffsynth/core/quant/backends/torchao.py:110:    return Int8WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-111-
+diffsynth/core/quant/backends/torchao.py-112-
+diffsynth/core/quant/backends/torchao.py:113:def _int4_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:114:    return Int4WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-115-
+diffsynth/core/quant/backends/torchao.py-116-
+diffsynth/core/quant/backends/torchao.py:117:def _fp8_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:118:    return Float8WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-119-
+diffsynth/core/quant/backends/torchao.py-120-
+diffsynth/core/quant/backends/torchao.py:121:def _int8_dynamic_activation_int8_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:122:    backend_config_kwargs.setdefault("version", 2)
+diffsynth/core/quant/backends/torchao.py:123:    return Int8DynamicActivationInt8WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-124-
+diffsynth/core/quant/backends/torchao.py-125-
+diffsynth/core/quant/backends/torchao.py:126:def _float8_dynamic_activation_float8_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:127:    return Float8DynamicActivationFloat8WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-128-
+diffsynth/core/quant/backends/torchao.py-129-
+diffsynth/core/quant/backends/torchao.py:130:def _float8_dynamic_activation_int4_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:131:    return Float8DynamicActivationInt4WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-132-
+diffsynth/core/quant/backends/torchao.py-133-
+diffsynth/core/quant/backends/torchao.py-134-def _mx_dynamic_activation_mx_weight(elem_dtype):
+diffsynth/core/quant/backends/torchao.py:135:    def factory(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py-136-        dtype = getattr(torch, elem_dtype, None)
+diffsynth/core/quant/backends/torchao.py-137-        if dtype is None:
+diffsynth/core/quant/backends/torchao.py-138-            raise ImportError(f"This torch build has no `torch.{elem_dtype}`, required by the MX config.")
+diffsynth/core/quant/backends/torchao.py-139-        kwargs = {"block_size": 32, "activation_dtype": dtype, "weight_dtype": dtype}
+diffsynth/core/quant/backends/torchao.py:140:        kwargs.update(backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-141-        return MXDynamicActivationMXWeightConfig(**kwargs)
+diffsynth/core/quant/backends/torchao.py-142-    return factory
+diffsynth/core/quant/backends/torchao.py-143-
+diffsynth/core/quant/backends/torchao.py-144-
+diffsynth/core/quant/backends/torchao.py:145:def _nvfp4_dynamic_activation_nvfp4_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:146:    return NVFP4DynamicActivationNVFP4WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-147-
+diffsynth/core/quant/backends/torchao.py-148-
+diffsynth/core/quant/backends/torchao.py:149:def _nvfp4_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:150:    return NVFP4WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-151-
+diffsynth/core/quant/backends/torchao.py-152-
+diffsynth/core/quant/backends/torchao.py-153-register_quant_method("torchao_int8_w8a16", "torchao", _int8_weight_only, label="8bit, int8, weight-only")
+diffsynth/core/quant/backends/torchao.py-154-register_quant_method("torchao_int4_w4a16", "torchao", _int4_weight_only, label="W4A16, int4 weight-only")
+diffsynth/core/quant/backends/torchao.py-155-register_quant_method("torchao_fp8_w8a16", "torchao", _fp8_weight_only, label="8bit, fp8, weight-only")
+--
+diffsynth/diffusion/training_module.py-175-                "clear_parameters": True,
+diffsynth/diffusion/training_module.py-176-            }
+diffsynth/diffusion/training_module.py-177-        else:
+diffsynth/diffusion/training_module.py-178-            return {}
+diffsynth/diffusion/training_module.py-179-    
+diffsynth/diffusion/training_module.py:180:    def parse_quant_options(self, quant_options):
+diffsynth/diffusion/training_module.py-181-        quant_map = {}
+diffsynth/diffusion/training_module.py:182:        if quant_options is None:
+diffsynth/diffusion/training_module.py-183-            return quant_map
+diffsynth/diffusion/training_module.py-184-
+diffsynth/diffusion/training_module.py-185-        # JSON format
+diffsynth/diffusion/training_module.py:186:        if quant_options.lstrip().startswith("{"):
+diffsynth/diffusion/training_module.py:187:            json_options = json.loads(quant_options)
+diffsynth/diffusion/training_module.py-188-            for model_string, value in json_options.items():
+diffsynth/diffusion/training_module.py-189-                if not isinstance(value, dict):
+diffsynth/diffusion/training_module.py-190-                    raise ValueError(f"Failed to parse quant option JSON: the config for `{model_string}` must be an object, got {type(value).__name__}.")
+diffsynth/diffusion/training_module.py-191-                child_configs = value.pop("configs", None)
+diffsynth/diffusion/training_module.py-192-                for config_dict in [value] + (child_configs if isinstance(child_configs, list) else []):
+--
+diffsynth/diffusion/training_module.py-199-                    raise ValueError(f"Quantization method(s) {methods} are not differentiable, so they cannot be used for training.")
+diffsynth/diffusion/training_module.py-200-                quant_map[self.normalize_quant_key(model_string)] = quant_config
+diffsynth/diffusion/training_module.py-201-            return quant_map
+diffsynth/diffusion/training_module.py-202-
+diffsynth/diffusion/training_module.py-203-        # Semicolon-separated format
+diffsynth/diffusion/training_module.py:204:        for entry in quant_options.split(";"):
+diffsynth/diffusion/training_module.py-205-            if entry == "":
+diffsynth/diffusion/training_module.py-206-                continue
+diffsynth/diffusion/training_module.py-207-            model_string, sep, spec = entry.rpartition(":")
+diffsynth/diffusion/training_module.py-208-            if sep == "":
+diffsynth/diffusion/training_module.py:209:                raise ValueError(f"Failed to parse quant option: `{entry}`. Expected `<model_string>:<method>[/<exclude_modules>]`.")
+diffsynth/diffusion/training_module.py-210-            if spec == "":
+diffsynth/diffusion/training_module.py-211-                continue
+diffsynth/diffusion/training_module.py-212-            method, _, excludes = spec.partition("/")
+diffsynth/diffusion/training_module.py:213:            exclude_modules = excludes.split(",") if excludes != "" else None
+diffsynth/diffusion/training_module.py:214:            quant_config = QuantizeConfig(method=method, exclude_modules=exclude_modules)
+diffsynth/diffusion/training_module.py-215-            if not quant_config.backend.capabilities().get("is_differentiable", True):
+diffsynth/diffusion/training_module.py-216-                raise ValueError(f"Quantization method `{method}` is not differentiable, so it cannot be used for training (frozen quantized layers must pass gradients through to LoRA branches). Choose a method whose backend declares `is_differentiable=True`.")
+diffsynth/diffusion/training_module.py-217-            quant_map[self.normalize_quant_key(model_string)] = quant_config
+diffsynth/diffusion/training_module.py-218-        return quant_map
+diffsynth/diffusion/training_module.py-219-
+--
+diffsynth/diffusion/training_module.py-231-        quant_config = quant_map.get(self.normalize_quant_key(model_string))
+diffsynth/diffusion/training_module.py-232-        if quant_config is None and len(quant_map) > 0:
+diffsynth/diffusion/training_module.py-233-            print(f"No quant option matches `{model_string}`. This model is loaded without quantization. Parsed quant options: {({key: config.method for key, config in quant_map.items()})}.")
+diffsynth/diffusion/training_module.py-234-        return quant_config
+diffsynth/diffusion/training_module.py-235-
+diffsynth/diffusion/training_module.py:236:    def parse_model_configs(self, model_paths, model_id_with_origin_paths, fp8_models=None, offload_models=None, quant_options=None, device="cpu", extra_model_config_file=None):
+diffsynth/diffusion/training_module.py-237-        self.register_extra_model_config(extra_model_config_file)
+diffsynth/diffusion/training_module.py-238-        fp8_models = [] if fp8_models is None else fp8_models.split(",")
+diffsynth/diffusion/training_module.py-239-        offload_models = [] if offload_models is None else offload_models.split(",")
+diffsynth/diffusion/training_module.py:240:        quant_map = self.parse_quant_options(quant_options)
+diffsynth/diffusion/training_module.py-241-        model_configs = []
+diffsynth/diffusion/training_module.py-242-        if model_paths is not None:
+diffsynth/diffusion/training_module.py-243-            model_paths = json.loads(model_paths)
+diffsynth/diffusion/training_module.py-244-            for path in model_paths:
+diffsynth/diffusion/training_module.py-245-                vram_config = self.parse_vram_config(
+--
+diffsynth/diffusion/parsers.py-34-    parser.add_argument("--offload_models", default=None, type=str, help="Models with offload, comma-separated. Only used in splited training.")
+diffsynth/diffusion/parsers.py-35-    parser.add_argument("--resume_from_checkpoint", default=None, type=str, help="Resume training from checkpoint file. Only single model training is supported.")
+diffsynth/diffusion/parsers.py-36-    return parser
+diffsynth/diffusion/parsers.py-37-
+diffsynth/diffusion/parsers.py-38-def add_quant_config(parser: argparse.ArgumentParser):
+diffsynth/diffusion/parsers.py:39:    parser.add_argument("--quant_options", type=str, default=None, help="Dynamically quantize loaded models. Semicolon-separated entries, each `<model_string>:<method>[/<exclude_modules>]`, where `<model_string>` matches an entry in `--model_paths`/`--model_id_with_origin_paths`, `method` is a registered method (e.g. bitsandbytes_nf4), and `exclude_modules` optionally lists layers kept in full precision. Alternatively, pass a JSON object mapping the same model strings to configs: `method`, optional `backend_config_kwargs` (method-specific parameters), and `target_modules`/`exclude_modules` (JSON lists of layer names). For example: --quant_options '{\"org/model:transformer/*.safetensors\": {\"method\": \"bitsandbytes_nf4\", \"backend_config_kwargs\": {\"blocksize\": 64}, \"exclude_modules\": [\"to_q\"]}}'. For mixed quantization, use a `configs` list of these configs instead of `method`, with `target_modules`/`exclude_modules` selecting non-overlapping layer sets.")
+diffsynth/diffusion/parsers.py-40-    return parser
+diffsynth/diffusion/parsers.py-41-
+diffsynth/diffusion/parsers.py-42-def add_training_config(parser: argparse.ArgumentParser):
+diffsynth/diffusion/parsers.py-43-    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate.")
+diffsynth/diffusion/parsers.py-44-    parser.add_argument("--num_epochs", type=int, default=1, help="Number of epochs.")
+--
+diffsynth/core/quant/config.py-17-def register_quant_method(name, backend, config_factory, label=""):
+diffsynth/core/quant/config.py-18-    QUANT_METHODS[name] = QuantMethodSpec(backend=backend, config_factory=config_factory, label=label)
+diffsynth/core/quant/config.py-19-
+diffsynth/core/quant/config.py-20-
+diffsynth/core/quant/config.py-21-def describe_quant_method(name):
+diffsynth/core/quant/config.py:22:    """Print a method's backend, label, and the accepted `backend_config_kwargs` with defaults."""
+diffsynth/core/quant/config.py-23-    from . import backends
+diffsynth/core/quant/config.py-24-    backends.load_all_backends()
+diffsynth/core/quant/config.py-25-    if name not in QUANT_METHODS:
+diffsynth/core/quant/config.py-26-        raise ValueError(f"Unknown quantization method: {name}. Available methods:\n{_available_methods()}")
+diffsynth/core/quant/config.py-27-    spec = QUANT_METHODS[name]
+--
+diffsynth/core/quant/config.py-36-    lines.append(f"backend config: {cls.__module__}.{cls.__qualname__}")
+diffsynth/core/quant/config.py-37-    all_fields = fields(config)
+diffsynth/core/quant/config.py-38-    user_fields = [f for f in all_fields if f.init]
+diffsynth/core/quant/config.py-39-    pinned_fields = [f for f in all_fields if not f.init]
+diffsynth/core/quant/config.py-40-    if user_fields:
+diffsynth/core/quant/config.py:41:        lines.append("backend_config_kwargs (user-tunable):")
+diffsynth/core/quant/config.py-42-        width = max(len(f.name) for f in user_fields)
+diffsynth/core/quant/config.py-43-        lines += [f"  {f.name:<{width}} = {getattr(config, f.name)!r}" for f in user_fields]
+diffsynth/core/quant/config.py-44-    if pinned_fields:
+diffsynth/core/quant/config.py-45-        lines.append("pinned by method (not overridable):")
+diffsynth/core/quant/config.py-46-        lines += [f"  {f.name} = {getattr(config, f.name)!r}" for f in pinned_fields]
+--
+diffsynth/core/quant/config.py-110-    Fields:
+diffsynth/core/quant/config.py-111-        method: name from QUANT_METHODS, determines backend + scheme + backend config.
+diffsynth/core/quant/config.py-112-        mode: "dynamic" keeps the backend-native quantized Linear, which dequantizes
+diffsynth/core/quant/config.py-113-            its weight on every forward; "dequant_once" dequantizes to a plain fp
+diffsynth/core/quant/config.py-114-            `nn.Linear` right after the weights are quantized or loaded.
+diffsynth/core/quant/config.py:115:        target_modules / exclude_modules: list of module names; a layer is matched if
+diffsynth/core/quant/config.py-116-            its full dotted name equals an entry, or ends with "." + entry
+diffsynth/core/quant/config.py-117-            (e.g. "img_mod.1" matches "transformer_blocks.0.img_mod.1").
+diffsynth/core/quant/config.py:118:        backend_config_kwargs: passed through to the method's backend config factory
+diffsynth/core/quant/config.py-119-            (e.g. nf4 blocksize); `describe_quant_method(name)` prints what a method
+diffsynth/core/quant/config.py-120-            accepts.
+diffsynth/core/quant/config.py-121-        load_prequantized: the checkpoint already holds quantized weights; load them
+diffsynth/core/quant/config.py-122-            directly instead of quantizing fp weights online.
+diffsynth/core/quant/config.py-123-    """
+diffsynth/core/quant/config.py-124-    method: str = None
+diffsynth/core/quant/config.py-125-    mode: str = "dynamic"
+diffsynth/core/quant/config.py-126-    target_modules: Optional[list] = None
+diffsynth/core/quant/config.py:127:    exclude_modules: Optional[list] = None
+diffsynth/core/quant/config.py:128:    backend_config_kwargs: dict = field(default_factory=dict)
+diffsynth/core/quant/config.py-129-    load_prequantized: bool = False
+diffsynth/core/quant/config.py-130-
+diffsynth/core/quant/config.py-131-    def __post_init__(self):
+diffsynth/core/quant/config.py-132-        if self.method is None:
+diffsynth/core/quant/config.py-133-            raise ValueError(f"`QuantizeConfig.method` is required. Available methods:\n{_available_methods()}")
+diffsynth/core/quant/config.py-134-        if self.mode not in ("dynamic", "dequant_once"):
+diffsynth/core/quant/config.py-135-            raise ValueError(f"`QuantizeConfig.mode` should be `dynamic` or `dequant_once`, but got `{self.mode}`.")
+diffsynth/core/quant/config.py:136:        for field_name in ("target_modules", "exclude_modules"):
+diffsynth/core/quant/config.py-137-            value = getattr(self, field_name)
+diffsynth/core/quant/config.py-138-            if value is not None and not isinstance(value, list):
+diffsynth/core/quant/config.py-139-                raise ValueError(f"`QuantizeConfig.{field_name}` should be a list of module names, but got `{type(value).__name__}`.")
+diffsynth/core/quant/config.py-140-        self.backend = self._build_backend()
+diffsynth/core/quant/config.py-141-
+--
+diffsynth/core/quant/config.py-148-        if spec.backend not in QUANT_BACKENDS:
+diffsynth/core/quant/config.py-149-            raise ValueError(f"Quantization backend `{spec.backend}` (required by method `{self.method}`) is not registered.")
+diffsynth/core/quant/config.py-150-        backend = QUANT_BACKENDS[spec.backend]()
+diffsynth/core/quant/config.py-151-        backend.validate_environment()
+diffsynth/core/quant/config.py-152-        backend.announce_environment()
+diffsynth/core/quant/config.py:153:        backend.config = spec.config_factory(dict(self.backend_config_kwargs))
+diffsynth/core/quant/config.py-154-        return backend
+diffsynth/core/quant/config.py-155-
+diffsynth/core/quant/config.py-156-    def quantize_model(self, model: torch.nn.Module, compute_device=None, model_device=None):
+diffsynth/core/quant/config.py-157-        """
+diffsynth/core/quant/config.py-158-        Quantize the targeted `nn.Linear` layers of an fp model in place, keeping each
+--
+diffsynth/core/quant/config.py-315-            return False
+diffsynth/core/quant/config.py-316-        if self.is_quantized_linear(module):
+diffsynth/core/quant/config.py-317-            return False
+diffsynth/core/quant/config.py-318-        if self.target_modules is not None and not self._name_matches(full_name, self.target_modules):
+diffsynth/core/quant/config.py-319-            return False
+diffsynth/core/quant/config.py:320:        if self._name_matches(full_name, self.exclude_modules):
+diffsynth/core/quant/config.py-321-            return False
+diffsynth/core/quant/config.py-322-        return True
+diffsynth/core/quant/config.py-323-
+diffsynth/core/quant/config.py-324-    def _replace_target_linears(self, model, transform):
+diffsynth/core/quant/config.py-325-        replaced = [
+--
+diffsynth/core/quant/config.py-357-    methods to different layers, e.g. nf4 for attention/MLP and int8 for the
+diffsynth/core/quant/config.py-358-    quantization-sensitive modulation layers:
+diffsynth/core/quant/config.py-359-
+diffsynth/core/quant/config.py-360-        mod_layers = ["img_mod.1", "txt_mod.1", ...]
+diffsynth/core/quant/config.py-361-        cfg = MixedQuantizeConfig(configs=[
+diffsynth/core/quant/config.py:362:            QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
+diffsynth/core/quant/config.py-363-            QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
+diffsynth/core/quant/config.py-364-        ])
+diffsynth/core/quant/config.py-365-        cfg.quantize_model(model, compute_device="cuda")
+diffsynth/core/quant/config.py-366-
+diffsynth/core/quant/config.py-367-    The passes run in `configs` order. Their matched layer sets must be pairwise
+--
+diffsynth/core/quant/base.py-15-    def from_kwargs(cls, kwargs):
+diffsynth/core/quant/base.py-16-        accepted = {f.name for f in fields(cls) if f.init}
+diffsynth/core/quant/base.py-17-        unknown = set(kwargs) - accepted
+diffsynth/core/quant/base.py-18-        if unknown:
+diffsynth/core/quant/base.py-19-            raise ValueError(
+diffsynth/core/quant/base.py:20:                f"`backend_config_kwargs` {sorted(unknown)} are not accepted by `{cls.__name__}`. Accepted: {sorted(accepted) or '(none)'}."
+diffsynth/core/quant/base.py-21-            )
+diffsynth/core/quant/base.py-22-        return cls(**kwargs)
+diffsynth/core/quant/base.py-23-
+diffsynth/core/quant/base.py-24-
+diffsynth/core/quant/base.py-25-class QuantBackend(ABC):
+--
+diffsynth/core/quant/backends/torchao.py-103-        if module.bias is not None:
+diffsynth/core/quant/backends/torchao.py-104-            linear.bias = torch.nn.Parameter(module.bias.data.to(dtype=compute_dtype, device=fp_weight.device), requires_grad=False)
+diffsynth/core/quant/backends/torchao.py-105-        return linear if model_device is None else linear.to(device=model_device)
+diffsynth/core/quant/backends/torchao.py-106-
+diffsynth/core/quant/backends/torchao.py-107-
+diffsynth/core/quant/backends/torchao.py:108:def _int8_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:109:    backend_config_kwargs.setdefault("version", 2)
+diffsynth/core/quant/backends/torchao.py:110:    return Int8WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-111-
+diffsynth/core/quant/backends/torchao.py-112-
+diffsynth/core/quant/backends/torchao.py:113:def _int4_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:114:    return Int4WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-115-
+diffsynth/core/quant/backends/torchao.py-116-
+diffsynth/core/quant/backends/torchao.py:117:def _fp8_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:118:    return Float8WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-119-
+diffsynth/core/quant/backends/torchao.py-120-
+diffsynth/core/quant/backends/torchao.py:121:def _int8_dynamic_activation_int8_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:122:    backend_config_kwargs.setdefault("version", 2)
+diffsynth/core/quant/backends/torchao.py:123:    return Int8DynamicActivationInt8WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-124-
+diffsynth/core/quant/backends/torchao.py-125-
+diffsynth/core/quant/backends/torchao.py:126:def _float8_dynamic_activation_float8_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:127:    return Float8DynamicActivationFloat8WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-128-
+diffsynth/core/quant/backends/torchao.py-129-
+diffsynth/core/quant/backends/torchao.py:130:def _float8_dynamic_activation_int4_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:131:    return Float8DynamicActivationInt4WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-132-
+diffsynth/core/quant/backends/torchao.py-133-
+diffsynth/core/quant/backends/torchao.py-134-def _mx_dynamic_activation_mx_weight(elem_dtype):
+diffsynth/core/quant/backends/torchao.py:135:    def factory(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py-136-        dtype = getattr(torch, elem_dtype, None)
+diffsynth/core/quant/backends/torchao.py-137-        if dtype is None:
+diffsynth/core/quant/backends/torchao.py-138-            raise ImportError(f"This torch build has no `torch.{elem_dtype}`, required by the MX config.")
+diffsynth/core/quant/backends/torchao.py-139-        kwargs = {"block_size": 32, "activation_dtype": dtype, "weight_dtype": dtype}
+diffsynth/core/quant/backends/torchao.py:140:        kwargs.update(backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-141-        return MXDynamicActivationMXWeightConfig(**kwargs)
+diffsynth/core/quant/backends/torchao.py-142-    return factory
+diffsynth/core/quant/backends/torchao.py-143-
+diffsynth/core/quant/backends/torchao.py-144-
+diffsynth/core/quant/backends/torchao.py:145:def _nvfp4_dynamic_activation_nvfp4_weight(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:146:    return NVFP4DynamicActivationNVFP4WeightConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-147-
+diffsynth/core/quant/backends/torchao.py-148-
+diffsynth/core/quant/backends/torchao.py:149:def _nvfp4_weight_only(backend_config_kwargs):
+diffsynth/core/quant/backends/torchao.py:150:    return NVFP4WeightOnlyConfig(**backend_config_kwargs)
+diffsynth/core/quant/backends/torchao.py-151-
+diffsynth/core/quant/backends/torchao.py-152-
+diffsynth/core/quant/backends/torchao.py-153-register_quant_method("torchao_int8_w8a16", "torchao", _int8_weight_only, label="8bit, int8, weight-only")
+diffsynth/core/quant/backends/torchao.py-154-register_quant_method("torchao_int4_w4a16", "torchao", _int4_weight_only, label="W4A16, int4 weight-only")
+diffsynth/core/quant/backends/torchao.py-155-register_quant_method("torchao_fp8_w8a16", "torchao", _fp8_weight_only, label="8bit, fp8, weight-only")
+--
+diffsynth/configs/model_configs.py-632-    {
+diffsynth/configs/model_configs.py-633-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/MOSS-Image-Base/dit_6bit.safetensors")
+diffsynth/configs/model_configs.py-634-        "model_hash": "b895b1ad67dd7a9f225dc4ad7dcec3f2",
+diffsynth/configs/model_configs.py-635-        "model_name": "moss_image_dit",
+diffsynth/configs/model_configs.py-636-        "model_class": "diffsynth.models.moss_image_dit.MOSSImageDiT",
+diffsynth/configs/model_configs.py:637:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-638-    },
+diffsynth/configs/model_configs.py-639-    {
+diffsynth/configs/model_configs.py-640-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/MOSS-Image-SFT/dit_6bit.safetensors")
+diffsynth/configs/model_configs.py-641-        "model_hash": "6f2e6e215ce1ad45e42ef84632165fbd",
+diffsynth/configs/model_configs.py-642-        "model_name": "moss_image_dit",
+diffsynth/configs/model_configs.py-643-        "model_class": "diffsynth.models.moss_image_dit.MOSSImageDiT",
+diffsynth/configs/model_configs.py:644:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-645-    },
+diffsynth/configs/model_configs.py-646-    {
+diffsynth/configs/model_configs.py-647-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/text_encoder_6bit.safetensors")
+diffsynth/configs/model_configs.py-648-        "model_hash": "c857c646d678fc7f40fe8465524efeeb",
+diffsynth/configs/model_configs.py-649-        "model_name": "moss_image_text_encoder",
+diffsynth/configs/model_configs.py-650-        "model_class": "diffsynth.models.moss_image_text_encoder.MOSSImageTextEncoder",
+diffsynth/configs/model_configs.py:651:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-652-    },
+diffsynth/configs/model_configs.py-653-]
+diffsynth/configs/model_configs.py-654-
+diffsynth/configs/model_configs.py-655-z_image_series = [
+diffsynth/configs/model_configs.py-656-    {
 --
 diffsynth/configs/model_configs.py-955-        "model_hash": "57343d320cac0bbba58a488b8ebe7187",
 diffsynth/configs/model_configs.py-956-        "model_name": "ltx2_dit",
@@ -21,630 +447,262 @@ diffsynth/configs/model_configs.py-962-    {
 diffsynth/configs/model_configs.py-963-        # Example: ModelConfig(model_id="DiffSynth-Studio/LTX-2.5-Repackage", origin_file_pattern="text_encoder_post_modules.safetensors")
 diffsynth/configs/model_configs.py-964-        "model_hash": "8f3c146ff3d584392236c5b29d26146c",
 diffsynth/configs/model_configs.py-965-        "model_name": "ltx2_text_encoder_post_modules",
-diffsynth/configs/model_configs.py-966-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoderPostModules",
-diffsynth/configs/model_configs.py-967-    },
-diffsynth/configs/model_configs.py-968-    {
-diffsynth/configs/model_configs.py-969-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors")
-diffsynth/configs/model_configs.py-970-        "model_hash": "055700dc619165899bebb5162f699cd2",
-diffsynth/configs/model_configs.py-971-        "model_name": "ltx2_text_encoder",
-diffsynth/configs/model_configs.py-972-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoder",
-diffsynth/configs/model_configs.py-973-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx25_text_encoder.LTX25TextEncoderStateDictConverter",
-diffsynth/configs/model_configs.py-974-    },
-diffsynth/configs/model_configs.py-975-    {
+--
 diffsynth/configs/model_configs.py-976-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors")
 diffsynth/configs/model_configs.py-977-        "model_hash": "4743ded7a5725b6589bccdb62512723b",
 diffsynth/configs/model_configs.py-978-        "model_name": "ltx2_text_encoder",
+diffsynth/configs/model_configs.py-979-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoder",
+diffsynth/configs/model_configs.py-980-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx25_text_encoder.LTX25TextEncoderStateDictConverter",
+diffsynth/configs/model_configs.py:981:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["lm_head", "embedding_projection", "patch_dense"]},
+diffsynth/configs/model_configs.py-982-    },
+diffsynth/configs/model_configs.py-983-    {
+diffsynth/configs/model_configs.py-984-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="vae/ltx-2.5-video-vae-bf16.safetensors")
+diffsynth/configs/model_configs.py-985-        "model_hash": "e19205490f01801d0a7b6d3aba61e26e",
+diffsynth/configs/model_configs.py-986-        "model_name": "ltx2_video_vae_encoder",
 --
-diffsynth/utils/state_dict_converters/flux_dit.py-13-                    param = torch.concat([param[3072:], param[:3072]], dim=0)
-diffsynth/utils/state_dict_converters/flux_dit.py-14-                dit_state_dict[new_key] = param
-diffsynth/utils/state_dict_converters/flux_dit.py-15-        return dit_state_dict
-diffsynth/utils/state_dict_converters/flux_dit.py-16-
-diffsynth/utils/state_dict_converters/flux_dit.py-17-    rename_dict = {
-diffsynth/utils/state_dict_converters/flux_dit.py:18:        "time_in.in_layer.bias": "time_embedder.timestep_embedder.0.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py:19:        "time_in.in_layer.weight": "time_embedder.timestep_embedder.0.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py:20:        "time_in.out_layer.bias": "time_embedder.timestep_embedder.2.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py:21:        "time_in.out_layer.weight": "time_embedder.timestep_embedder.2.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-22-        "txt_in.bias": "context_embedder.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-23-        "txt_in.weight": "context_embedder.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-24-        "vector_in.in_layer.bias": "pooled_text_embedder.0.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-25-        "vector_in.in_layer.weight": "pooled_text_embedder.0.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-26-        "vector_in.out_layer.bias": "pooled_text_embedder.2.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-27-        "vector_in.out_layer.weight": "pooled_text_embedder.2.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-28-        "final_layer.linear.bias": "final_proj_out.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-29-        "final_layer.linear.weight": "final_proj_out.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py:30:        "guidance_in.in_layer.bias": "guidance_embedder.timestep_embedder.0.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py:31:        "guidance_in.in_layer.weight": "guidance_embedder.timestep_embedder.0.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py:32:        "guidance_in.out_layer.bias": "guidance_embedder.timestep_embedder.2.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py:33:        "guidance_in.out_layer.weight": "guidance_embedder.timestep_embedder.2.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-34-        "img_in.bias": "x_embedder.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-35-        "img_in.weight": "x_embedder.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-36-        "final_layer.adaLN_modulation.1.weight": "final_norm_out.linear.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-37-        "final_layer.adaLN_modulation.1.bias": "final_norm_out.linear.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-38-    }
-diffsynth/utils/state_dict_converters/flux_dit.py-39-    suffix_rename_dict = {
-diffsynth/utils/state_dict_converters/flux_dit.py-40-        "img_attn.norm.key_norm.scale": "attn.norm_k_a.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-41-        "img_attn.norm.query_norm.scale": "attn.norm_q_a.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-42-        "img_attn.proj.bias": "attn.a_to_out.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-43-        "img_attn.proj.weight": "attn.a_to_out.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-44-        "img_attn.qkv.bias": "attn.a_to_qkv.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-45-        "img_attn.qkv.weight": "attn.a_to_qkv.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-46-        "img_mlp.0.bias": "ff_a.0.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-47-        "img_mlp.0.weight": "ff_a.0.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-48-        "img_mlp.2.bias": "ff_a.2.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-49-        "img_mlp.2.weight": "ff_a.2.weight",
-diffsynth/utils/state_dict_converters/flux_dit.py-50-        "img_mod.lin.bias": "norm1_a.linear.bias",
-diffsynth/utils/state_dict_converters/flux_dit.py-51-        "img_mod.lin.weight": "norm1_a.linear.weight",
+diffsynth/configs/model_configs.py-1493-        # The same file also serves as `unconditional_transformer/diffusion_pytorch_model.safetensors`.
+diffsynth/configs/model_configs.py-1494-        "model_hash": "61962d4376a8957f96d807047bc6f780",
+diffsynth/configs/model_configs.py-1495-        "model_name": "ideogram4_dit",
+diffsynth/configs/model_configs.py-1496-        "model_class": "diffsynth.models.ideogram4_dit.Ideogram4DiT",
+diffsynth/configs/model_configs.py-1497-        # bnb's own 4bit layout, written without double quantization.
+diffsynth/configs/model_configs.py:1498:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}},
+diffsynth/configs/model_configs.py-1499-        "extra_kwargs": {"config": {"emb_dim": 4608, "num_layers": 34, "num_heads": 18, "intermediate_size": 12288, "adanln_dim": 512, "in_channels": 128, "llm_features_dim": 53248, "rope_theta": 5000000, "mrope_section": [24, 20, 20], "norm_eps": 1e-05}},
+diffsynth/configs/model_configs.py-1500-    },
+diffsynth/configs/model_configs.py-1501-    {
+diffsynth/configs/model_configs.py-1502-        # Example: ModelConfig(model_id="ideogram-ai/ideogram-4-nf4", origin_file_pattern="text_encoder/model.safetensors")
+diffsynth/configs/model_configs.py-1503-        "model_hash": "c14b8f1328a87ffdba145431277d133a",
+diffsynth/configs/model_configs.py-1504-        "model_name": "ideogram4_text_encoder",
+diffsynth/configs/model_configs.py-1505-        "model_class": "diffsynth.models.ideogram4_text_encoder.Ideogram4TextEncoder",
+diffsynth/configs/model_configs.py-1506-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ideogram4_text_encoder.Ideogram4TextEncoderStateDictConverter",
+diffsynth/configs/model_configs.py:1507:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}},
+diffsynth/configs/model_configs.py-1508-    },
+diffsynth/configs/model_configs.py-1509-    {
+diffsynth/configs/model_configs.py-1510-        # Example: ModelConfig(model_id="DiffSynth-Studio/ideogram-4-bf16-repackage", origin_file_pattern="transformer/diffusion_pytorch_model.safetensors")
+diffsynth/configs/model_configs.py-1511-        "model_hash": "291b300b11c8c8e11978bd85a9c5f80c",
+diffsynth/configs/model_configs.py-1512-        "model_name": "ideogram4_dit",
 --
-diffsynth/utils/state_dict_converters/flux_dit.py-94-
-diffsynth/utils/state_dict_converters/flux_dit.py-95-def FluxDiTStateDictConverterFromDiffusers(state_dict):
-diffsynth/utils/state_dict_converters/flux_dit.py-96-    global_rename_dict = {
-diffsynth/utils/state_dict_converters/flux_dit.py-97-        "context_embedder": "context_embedder",
-diffsynth/utils/state_dict_converters/flux_dit.py-98-        "x_embedder": "x_embedder",
-diffsynth/utils/state_dict_converters/flux_dit.py:99:        "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
-diffsynth/utils/state_dict_converters/flux_dit.py:100:        "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
-diffsynth/utils/state_dict_converters/flux_dit.py:101:        "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
-diffsynth/utils/state_dict_converters/flux_dit.py:102:        "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
-diffsynth/utils/state_dict_converters/flux_dit.py-103-        "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
-diffsynth/utils/state_dict_converters/flux_dit.py-104-        "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
-diffsynth/utils/state_dict_converters/flux_dit.py-105-        "norm_out.linear": "final_norm_out.linear",
-diffsynth/utils/state_dict_converters/flux_dit.py-106-        "proj_out": "final_proj_out",
-diffsynth/utils/state_dict_converters/flux_dit.py-107-    }
-diffsynth/utils/state_dict_converters/flux_dit.py-108-    rename_dict = {
-diffsynth/utils/state_dict_converters/flux_dit.py-109-        "proj_out": "proj_out",
-diffsynth/utils/state_dict_converters/flux_dit.py-110-        "norm1.linear": "norm1_a.linear",
-diffsynth/utils/state_dict_converters/flux_dit.py-111-        "norm1_context.linear": "norm1_b.linear",
-diffsynth/utils/state_dict_converters/flux_dit.py-112-        "attn.to_q": "attn.a_to_q",
-diffsynth/utils/state_dict_converters/flux_dit.py-113-        "attn.to_k": "attn.a_to_k",
-diffsynth/utils/state_dict_converters/flux_dit.py-114-        "attn.to_v": "attn.a_to_v",
-diffsynth/utils/state_dict_converters/flux_dit.py-115-        "attn.to_out.0": "attn.a_to_out",
-diffsynth/utils/state_dict_converters/flux_dit.py-116-        "attn.add_q_proj": "attn.b_to_q",
-diffsynth/utils/state_dict_converters/flux_dit.py-117-        "attn.add_k_proj": "attn.b_to_k",
-diffsynth/utils/state_dict_converters/flux_dit.py-118-        "attn.add_v_proj": "attn.b_to_v",
-diffsynth/utils/state_dict_converters/flux_dit.py-119-        "attn.to_add_out": "attn.b_to_out",
-diffsynth/utils/state_dict_converters/flux_dit.py-120-        "ff.net.0.proj": "ff_a.0",
+diffsynth/configs/model_configs.py-1538-    {
+diffsynth/configs/model_configs.py-1539-        # Example: ModelConfig(model_id="ideogram-ai/Ideogram-4.6-dev-nf4", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors")
+diffsynth/configs/model_configs.py-1540-        "model_hash": "cdc93d7b32885177ad7ad953964f63bd",
+diffsynth/configs/model_configs.py-1541-        "model_name": "ideogram4_6_dit",
+diffsynth/configs/model_configs.py-1542-        "model_class": "diffsynth.models.ideogram4_6_dit.Ideogram4_6DiT",
+diffsynth/configs/model_configs.py:1543:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}, "target_modules": ["attention.qkv", "attention.o", "feed_forward.w1", "feed_forward.w2", "feed_forward.w3", "input_proj", "ref_latent_proj", "llm_cond_proj", "adaln_proj", "t_embedding.mlp_in", "t_embedding.mlp_out", "final_layer.linear", "final_layer.adaln_modulation"]},
+diffsynth/configs/model_configs.py-1544-        "extra_kwargs": {"config": {"emb_dim": 4608, "num_layers": 34, "num_heads": 18, "intermediate_size": 12288, "adanln_dim": 512, "in_channels": 128, "ref_in_channels": 512, "llm_features_dim": 53248, "rope_theta": 5000000, "mrope_section": [24, 20, 20], "norm_eps": 1e-05}, "fused_attention": True},
+diffsynth/configs/model_configs.py-1545-    },
+diffsynth/configs/model_configs.py-1546-]
+diffsynth/configs/model_configs.py-1547-
+diffsynth/configs/model_configs.py-1548-krea2_series = [
 --
-diffsynth/utils/state_dict_converters/flux3_dit.py-1-def Flux3DiTFromDiffusers(state_dict):
-diffsynth/utils/state_dict_converters/flux3_dit.py-2-    rename_dict = {
-diffsynth/utils/state_dict_converters/flux3_dit.py-3-        "context_embedder.weight": "txt_in.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-4-        "x_embedders.image.weight": "emb_in.image.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-5-        "x_embedders.image_cond.weight": "emb_in.image_cond.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py:6:        "timestep_embedder.linear_1.weight": "time_in.in_layer.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py:7:        "timestep_embedder.linear_2.weight": "time_in.out_layer.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py:8:        "target_timestep_embedder.linear_1.weight": "ref_time_in.in_layer.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py:9:        "target_timestep_embedder.linear_2.weight": "ref_time_in.out_layer.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-10-        "norm_out.linear.weight": "final_layer.image.adaLN_modulation.1.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-11-        "proj_out.weight": "final_layer.image.linear.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-12-    }
-diffsynth/utils/state_dict_converters/flux3_dit.py-13-    for mode in ("image", "image_cond", "txt"):
-diffsynth/utils/state_dict_converters/flux3_dit.py-14-        rename_dict[f"early_stream_modulations.{mode}.linear.weight"] = f"early_stream_modulations.{mode}.lin.weight"
-diffsynth/utils/state_dict_converters/flux3_dit.py-15-        rename_dict[f"single_stream_modulations.{mode}.linear.weight"] = f"single_stream_modulations.{mode}.lin.weight"
-diffsynth/utils/state_dict_converters/flux3_dit.py-16-    block_names = [(f"mode_blocks.{mode}.{i}", f"content_mode_blocks.{mode}.{i}") for mode in ("image", "image_cond") for i in range(5)]
-diffsynth/utils/state_dict_converters/flux3_dit.py-17-    block_names += [(f"txt_mode_blocks.{i}", f"txt_mode_blocks.{i}") for i in range(5)]
-diffsynth/utils/state_dict_converters/flux3_dit.py-18-    block_names += [(f"single_transformer_blocks.{i}", f"single_blocks.{i}") for i in range(28)]
-diffsynth/utils/state_dict_converters/flux3_dit.py-19-    for name, name_ in block_names:
-diffsynth/utils/state_dict_converters/flux3_dit.py-20-        rename_dict.update({
-diffsynth/utils/state_dict_converters/flux3_dit.py-21-            f"{name}.attn.to_q.weight": f"{name_}.q_proj.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-22-            f"{name}.attn.to_k.weight": f"{name_}.k_proj.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-23-            f"{name}.attn.to_v.weight": f"{name_}.v_proj.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-24-            f"{name}.attn.to_out.0.weight": f"{name_}.attn_out.weight",
-diffsynth/utils/state_dict_converters/flux3_dit.py-25-            f"{name}.attn.norm_q.weight": f"{name_}.norm.query_norm.scale",
-diffsynth/utils/state_dict_converters/flux3_dit.py-26-            f"{name}.attn.norm_k.weight": f"{name_}.norm.key_norm.scale",
-diffsynth/utils/state_dict_converters/flux3_dit.py-27-            f"{name}.ff.linear_in.weight": f"{name_}.mlp_in.weight",
+diffsynth/configs/model_configs.py-1612-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-text-encoder-nf4.safetensors")
+diffsynth/configs/model_configs.py-1613-        "model_hash": "297933c3a2b0fc4d4dfee30e34c566b8",
+diffsynth/configs/model_configs.py-1614-        "model_name": "minimax_h3_text_encoder",
+diffsynth/configs/model_configs.py-1615-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
+diffsynth/configs/model_configs.py-1616-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_text_encoder.MiniMaxH3TextEncoderStateDictConverter",
+diffsynth/configs/model_configs.py:1617:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["qkv", "proj", "linear_fc1", "linear_fc2"]},
+diffsynth/configs/model_configs.py-1618-    },
+diffsynth/configs/model_configs.py-1619-    {
+diffsynth/configs/model_configs.py-1620-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors")
+diffsynth/configs/model_configs.py-1621-        "model_hash": "d6473c909b72b73afc4fa00c273d1da2",
+diffsynth/configs/model_configs.py-1622-        "model_name": "minimax_h3_text_encoder",
+diffsynth/configs/model_configs.py-1623-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
+diffsynth/configs/model_configs.py-1624-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_text_encoder.MiniMaxH3TextEncoderComfyOrgStateDictConverter",
+diffsynth/configs/model_configs.py:1625:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["qkv", "proj", "linear_fc1", "linear_fc2"]},
+diffsynth/configs/model_configs.py-1626-    },
+diffsynth/configs/model_configs.py-1627-    {
+diffsynth/configs/model_configs.py-1628-        # Example: ModelConfig(model_id="DiffSynth-Studio/EntroPackPreQuants", origin_file_pattern="models/MiniMax-H3/text_encoder_4bpp.safetensors")
+diffsynth/configs/model_configs.py-1629-        "model_hash": "8c6f5ccfe9ffe861675ca0da95bb9295",
+diffsynth/configs/model_configs.py-1630-        "model_name": "minimax_h3_text_encoder",
+diffsynth/configs/model_configs.py-1631-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
+diffsynth/configs/model_configs.py:1632:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-1633-    },
+diffsynth/configs/model_configs.py-1634-    {
+diffsynth/configs/model_configs.py-1635-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3", origin_file_pattern="FL2VA/transformer/model*.safetensors")
+diffsynth/configs/model_configs.py-1636-        "model_hash": "db0197b6919425a5c7102c54e73affc1",
+diffsynth/configs/model_configs.py-1637-        "model_name": "minimax_h3_dit",
 --
-diffsynth/utils/quant/serialization.py-69-
-diffsynth/utils/quant/serialization.py-70-
-diffsynth/utils/quant/serialization.py-71-def test_save_mixed_quantized_model():
-diffsynth/utils/quant/serialization.py-72-    mod_layers = [
-diffsynth/utils/quant/serialization.py-73-        "img_mod.1", "txt_mod.1", "norm_out.linear", "img_in", "txt_in", "proj_out",
-diffsynth/utils/quant/serialization.py:74:        "timestep_embedder.linear_1", "timestep_embedder.linear_2",
-diffsynth/utils/quant/serialization.py-75-    ]
-diffsynth/utils/quant/serialization.py-76-    dit_quantize = MixedQuantizeConfig(configs=[
-diffsynth/utils/quant/serialization.py-77-        QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
-diffsynth/utils/quant/serialization.py-78-        QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
-diffsynth/utils/quant/serialization.py-79-    ])
-diffsynth/utils/quant/serialization.py:80:    dit_config = ModelConfig(model_id="Qwen/Qwen-Image-2512", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors", quantize=dit_quantize)
-diffsynth/utils/quant/serialization.py:81:    print(save_quantized_model(dit_config, "models/DiffSynth-Studio/Qwen-Image-2512-mixed/qwen-image-2512-nf4-int8mod.safetensors"))
+diffsynth/configs/model_configs.py-1640-    {
+diffsynth/configs/model_configs.py-1641-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors")
+diffsynth/configs/model_configs.py-1642-        "model_hash": "fb6c399412920c6b817d5c1f43ec62cd",
+diffsynth/configs/model_configs.py-1643-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1644-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfy",
+diffsynth/configs/model_configs.py:1645:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "time_embedder.proj_in", "time_embedder.proj_out", "final_layer.adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1646-    },
+diffsynth/configs/model_configs.py-1647-    {
+diffsynth/configs/model_configs.py-1648-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors")
+diffsynth/configs/model_configs.py-1649-        "model_hash": "ac9fdcd56900c9a1a5ef21eaacf6cb76",
+diffsynth/configs/model_configs.py-1650-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1651-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
+diffsynth/configs/model_configs.py:1652:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1653-    },
+diffsynth/configs/model_configs.py-1654-    {
+diffsynth/configs/model_configs.py-1655-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors")
+diffsynth/configs/model_configs.py-1656-        "model_hash": "7e410be9acd325ef8db3b8bed3d814cd",
+diffsynth/configs/model_configs.py-1657-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1658-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
+diffsynth/configs/model_configs.py:1659:        "quant_config": {"method": "comfy_kitchen_fp8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1660-    },
+diffsynth/configs/model_configs.py-1661-    {
+diffsynth/configs/model_configs.py-1662-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors")
+diffsynth/configs/model_configs.py-1663-        "model_hash": "b4e0df87da0c079979ae857edbcef49f",
+diffsynth/configs/model_configs.py-1664-        "model_name": "minimax_h3_dit",
 --
-diffsynth/utils/state_dict_converters/flux_controlnet.py-3-
-diffsynth/utils/state_dict_converters/flux_controlnet.py-4-def FluxControlNetStateDictConverter(state_dict):
-diffsynth/utils/state_dict_converters/flux_controlnet.py-5-    global_rename_dict = {
-diffsynth/utils/state_dict_converters/flux_controlnet.py-6-        "context_embedder": "context_embedder",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-7-        "x_embedder": "x_embedder",
-diffsynth/utils/state_dict_converters/flux_controlnet.py:8:        "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
-diffsynth/utils/state_dict_converters/flux_controlnet.py:9:        "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
-diffsynth/utils/state_dict_converters/flux_controlnet.py:10:        "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
-diffsynth/utils/state_dict_converters/flux_controlnet.py:11:        "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-12-        "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-13-        "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-14-        "norm_out.linear": "final_norm_out.linear",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-15-        "proj_out": "final_proj_out",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-16-    }
-diffsynth/utils/state_dict_converters/flux_controlnet.py-17-    rename_dict = {
-diffsynth/utils/state_dict_converters/flux_controlnet.py-18-        "proj_out": "proj_out",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-19-        "norm1.linear": "norm1_a.linear",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-20-        "norm1_context.linear": "norm1_b.linear",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-21-        "attn.to_q": "attn.a_to_q",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-22-        "attn.to_k": "attn.a_to_k",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-23-        "attn.to_v": "attn.a_to_v",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-24-        "attn.to_out.0": "attn.a_to_out",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-25-        "attn.add_q_proj": "attn.b_to_q",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-26-        "attn.add_k_proj": "attn.b_to_k",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-27-        "attn.add_v_proj": "attn.b_to_v",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-28-        "attn.to_add_out": "attn.b_to_out",
-diffsynth/utils/state_dict_converters/flux_controlnet.py-29-        "ff.net.0.proj": "ff_a.0",
+diffsynth/configs/model_configs.py-1667-    {
+diffsynth/configs/model_configs.py-1668-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-fl2va-nf4.safetensors")
+diffsynth/configs/model_configs.py-1669-        "model_hash": "4b27efacefbc4d8670e0d7b876699648",
+diffsynth/configs/model_configs.py-1670-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1671-        "model_class": "diffsynth.models.minimax_h3_dit.MiniMaxH3DiT",
+diffsynth/configs/model_configs.py:1672:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out"]},
+diffsynth/configs/model_configs.py-1673-    },
+diffsynth/configs/model_configs.py-1674-    {
+diffsynth/configs/model_configs.py-1675-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-ref2va-nf4.safetensors")
+diffsynth/configs/model_configs.py-1676-        "model_hash": "ae44c4b18f5eea35d533bf9ca7b529ae",
+diffsynth/configs/model_configs.py-1677-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1678-        "model_class": "diffsynth.models.minimax_h3_dit.MiniMaxH3DiT",
+diffsynth/configs/model_configs.py:1679:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out"]},
+diffsynth/configs/model_configs.py-1680-    },
+diffsynth/configs/model_configs.py-1681-    {
+diffsynth/configs/model_configs.py-1682-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-fl2va-pruned-nf4.safetensors")
+diffsynth/configs/model_configs.py-1683-        "model_hash": "9b8f1cbc6fb5fcd2e2c02b6691480427",
+diffsynth/configs/model_configs.py-1684-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1685-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
+diffsynth/configs/model_configs.py:1686:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out", "adaln_proj.linear"]},
+diffsynth/configs/model_configs.py-1687-    },
+diffsynth/configs/model_configs.py-1688-    {
+diffsynth/configs/model_configs.py-1689-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-ref2va-pruned-nf4.safetensors")
+diffsynth/configs/model_configs.py-1690-        "model_hash": "072bd13242d6d67df79a154e7c4274b3",
+diffsynth/configs/model_configs.py-1691-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1692-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
+diffsynth/configs/model_configs.py:1693:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out", "adaln_proj.linear"]},
+diffsynth/configs/model_configs.py-1694-    },
+diffsynth/configs/model_configs.py-1695-    {
+diffsynth/configs/model_configs.py-1696-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3-FL2VA", origin_file_pattern="video_vae/source/model.safetensors")
+diffsynth/configs/model_configs.py-1697-        "model_hash": "24b80900992e2024fab17c991c57da23",
+diffsynth/configs/model_configs.py-1698-        "model_name": "minimax_h3_video_vae",
 --
-diffsynth/models/wan_video_dit_s2v.py-255-            mot.append(motion_lat)
-diffsynth/models/wan_video_dit_s2v.py-256-            mot_remb.append(motion_rope_emb)
-diffsynth/models/wan_video_dit_s2v.py-257-        return mot, mot_remb
-diffsynth/models/wan_video_dit_s2v.py-258-
-diffsynth/models/wan_video_dit_s2v.py-259-
-diffsynth/models/wan_video_dit_s2v.py:260:class AdaLayerNorm(nn.Module):
-diffsynth/models/wan_video_dit_s2v.py-261-
-diffsynth/models/wan_video_dit_s2v.py-262-    def __init__(
-diffsynth/models/wan_video_dit_s2v.py-263-        self,
-diffsynth/models/wan_video_dit_s2v.py-264-        embedding_dim: int,
-diffsynth/models/wan_video_dit_s2v.py-265-        output_dim: int,
-diffsynth/models/wan_video_dit_s2v.py-266-        norm_eps: float = 1e-5,
-diffsynth/models/wan_video_dit_s2v.py-267-    ):
-diffsynth/models/wan_video_dit_s2v.py-268-        super().__init__()
-diffsynth/models/wan_video_dit_s2v.py-269-        self.silu = nn.SiLU()
-diffsynth/models/wan_video_dit_s2v.py-270-        self.linear = nn.Linear(embedding_dim, output_dim)
-diffsynth/models/wan_video_dit_s2v.py-271-        self.norm = nn.LayerNorm(output_dim // 2, norm_eps, elementwise_affine=False)
-diffsynth/models/wan_video_dit_s2v.py-272-
-diffsynth/models/wan_video_dit_s2v.py-273-    def forward(self, x, temb):
-diffsynth/models/wan_video_dit_s2v.py-274-        temb = self.linear(F.silu(temb))
-diffsynth/models/wan_video_dit_s2v.py-275-        shift, scale = temb.chunk(2, dim=1)
-diffsynth/models/wan_video_dit_s2v.py-276-        shift = shift[:, None, :]
-diffsynth/models/wan_video_dit_s2v.py-277-        scale = scale[:, None, :]
-diffsynth/models/wan_video_dit_s2v.py-278-        x = self.norm(x) * (1 + scale) + shift
+diffsynth/configs/model_configs.py-1702-    {
+diffsynth/configs/model_configs.py-1703-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="video_vae_nf4.safetensors")
+diffsynth/configs/model_configs.py-1704-        "model_hash": "204819338f4fa12936684eeda37fdf71",
+diffsynth/configs/model_configs.py-1705-        "model_name": "minimax_h3_video_vae",
+diffsynth/configs/model_configs.py-1706-        "model_class": "diffsynth.models.minimax_h3_video_vae.MiniMaxH3VideoVAE",
+diffsynth/configs/model_configs.py:1707:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["decoder.x_embedder"]},
+diffsynth/configs/model_configs.py-1708-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_video_vae.MiniMaxH3VideoVAEStateDictConverter",
+diffsynth/configs/model_configs.py-1709-    },
+diffsynth/configs/model_configs.py-1710-    {
+diffsynth/configs/model_configs.py-1711-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="audio_vae_nf4.safetensors")
+diffsynth/configs/model_configs.py-1712-        "model_hash": "925ae768f8f4a9daa902b789de2ad2dc",
 --
-diffsynth/models/qwen_image_21_dit.py-77-
-diffsynth/models/qwen_image_21_dit.py-78-class QwenImage21TimestepProjEmbeddings(nn.Module):
-diffsynth/models/qwen_image_21_dit.py-79-    def __init__(self, embedding_dim: int):
-diffsynth/models/qwen_image_21_dit.py-80-        super().__init__()
-diffsynth/models/qwen_image_21_dit.py-81-        self.time_proj = QwenImage21TemporalTimesteps(timestep_dim=256)
-diffsynth/models/qwen_image_21_dit.py:82:        self.timestep_embedder = QwenImage21TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim, sample_proj_bias=False)
-diffsynth/models/qwen_image_21_dit.py-83-
-diffsynth/models/qwen_image_21_dit.py-84-    def forward(self, timestep: torch.Tensor, hidden_states: torch.Tensor) -> torch.Tensor:
-diffsynth/models/qwen_image_21_dit.py-85-        timesteps_proj = self.time_proj(timestep)
-diffsynth/models/qwen_image_21_dit.py:86:        return self.timestep_embedder(timesteps_proj.to(dtype=hidden_states.dtype))
-diffsynth/models/qwen_image_21_dit.py-87-
-diffsynth/models/qwen_image_21_dit.py-88-
-diffsynth/models/qwen_image_21_dit.py-89-class QwenImage21RMSNorm(nn.Module):
-diffsynth/models/qwen_image_21_dit.py-90-    def __init__(self, dim: int, eps: float = 1e-6):
-diffsynth/models/qwen_image_21_dit.py-91-        super().__init__()
-diffsynth/models/qwen_image_21_dit.py-92-        self.weight = nn.Parameter(torch.ones(dim))
-diffsynth/models/qwen_image_21_dit.py-93-        self.eps = eps
-diffsynth/models/qwen_image_21_dit.py-94-
-diffsynth/models/qwen_image_21_dit.py-95-    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-diffsynth/models/qwen_image_21_dit.py-96-        variance = hidden_states.to(torch.float32).pow(2).mean(-1, keepdim=True)
-diffsynth/models/qwen_image_21_dit.py-97-        hidden_states = hidden_states * torch.rsqrt(variance + self.eps)
-diffsynth/models/qwen_image_21_dit.py-98-        if self.weight.dtype in (torch.float16, torch.bfloat16):
-diffsynth/models/qwen_image_21_dit.py-99-            hidden_states = hidden_states.to(self.weight.dtype)
-diffsynth/models/qwen_image_21_dit.py-100-        return hidden_states * self.weight
-diffsynth/models/qwen_image_21_dit.py-101-
-diffsynth/models/qwen_image_21_dit.py-102-
-diffsynth/models/qwen_image_21_dit.py-103-class QwenImage21ZeroCenterRMSNorm(nn.Module):
-diffsynth/models/qwen_image_21_dit.py-104-    def __init__(self, dim: int, eps: float = 1e-5):
+diffsynth/configs/model_configs.py-1734-    {
+diffsynth/configs/model_configs.py-1735-        # Example: ModelConfig(model_id="WarmBloodAban/Minimax-h3_Singularity", origin_file_pattern="Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors")
+diffsynth/configs/model_configs.py-1736-        "model_hash": "c00577940e5a11f0fb5a0a754ac6003d",
+diffsynth/configs/model_configs.py-1737-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1738-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
+diffsynth/configs/model_configs.py:1739:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1740-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_dit.MiniMaxH3DiTSingularityStateDictConverter",
+diffsynth/configs/model_configs.py-1741-    },
+diffsynth/configs/model_configs.py-1742-    {
+diffsynth/configs/model_configs.py-1743-        # Example: ModelConfig(model_id="WarmBloodAban/Minimax-h3_Singularity", origin_file_pattern="Minimax-h3_Singularity_ref2va_v1.3_int8.safetensors")
+diffsynth/configs/model_configs.py-1744-        "model_hash": "dea0301a17c3e68100ecc6cf9f52e2e5",
+diffsynth/configs/model_configs.py-1745-        "model_name": "minimax_h3_dit",
+diffsynth/configs/model_configs.py-1746-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfy",
+diffsynth/configs/model_configs.py:1747:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "time_embedder.proj_in", "time_embedder.proj_out", "final_layer.adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1748-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_dit.MiniMaxH3DiTSingularityStateDictConverter",
+diffsynth/configs/model_configs.py-1749-    },
+diffsynth/configs/model_configs.py-1750-    {
+diffsynth/configs/model_configs.py-1751-        # Example: ModelConfig(model_id="OpenVDN/vdn-minimax-h3", origin_file_pattern="stage-dmd-step-250/linear_branch/model.safetensors")
+diffsynth/configs/model_configs.py-1752-        "model_hash": "6b8d2b6ae09fc45cbe3e5a9a57e4512a",
 --
-diffsynth/models/boogu_image_dit.py-1156-            flip_sin_to_cos=True,
-diffsynth/models/boogu_image_dit.py-1157-            downscale_freq_shift=0.0,
-diffsynth/models/boogu_image_dit.py-1158-            scale=timestep_scale,
-diffsynth/models/boogu_image_dit.py-1159-        )
-diffsynth/models/boogu_image_dit.py-1160-
-diffsynth/models/boogu_image_dit.py:1161:        self.timestep_embedder = TimestepEmbedding(
-diffsynth/models/boogu_image_dit.py-1162-            in_channels=frequency_embedding_size, time_embed_dim=min(hidden_size, 1024)
-diffsynth/models/boogu_image_dit.py-1163-        )
-diffsynth/models/boogu_image_dit.py-1164-
-diffsynth/models/boogu_image_dit.py-1165-        self.caption_embedder = nn.Sequential(
-diffsynth/models/boogu_image_dit.py-1166-            RMSNorm(instruction_feat_dim, eps=norm_eps),
-diffsynth/models/boogu_image_dit.py-1167-            nn.Linear(instruction_feat_dim, hidden_size, bias=True),
-diffsynth/models/boogu_image_dit.py-1168-        )
-diffsynth/models/boogu_image_dit.py-1169-
-diffsynth/models/boogu_image_dit.py-1170-        self._initialize_weights()
-diffsynth/models/boogu_image_dit.py-1171-
-diffsynth/models/boogu_image_dit.py-1172-    def _initialize_weights(self):
-diffsynth/models/boogu_image_dit.py-1173-        nn.init.trunc_normal_(self.caption_embedder[1].weight, std=0.02)
-diffsynth/models/boogu_image_dit.py-1174-        nn.init.zeros_(self.caption_embedder[1].bias)
-diffsynth/models/boogu_image_dit.py-1175-
-diffsynth/models/boogu_image_dit.py-1176-    def forward(
-diffsynth/models/boogu_image_dit.py-1177-        self,
-diffsynth/models/boogu_image_dit.py-1178-        timestep: torch.Tensor,
-diffsynth/models/boogu_image_dit.py-1179-        instruction_hidden_states: torch.Tensor,
-diffsynth/models/boogu_image_dit.py-1180-        dtype: torch.dtype,
-diffsynth/models/boogu_image_dit.py-1181-    ) -> Tuple[torch.Tensor, torch.Tensor]:
-diffsynth/models/boogu_image_dit.py-1182-        timestep_proj = self.time_proj(timestep).to(dtype=dtype)
-diffsynth/models/boogu_image_dit.py:1183:        time_embed = self.timestep_embedder(timestep_proj)
-diffsynth/models/boogu_image_dit.py-1184-        caption_embed = self.caption_embedder(instruction_hidden_states)
-diffsynth/models/boogu_image_dit.py-1185-        return time_embed, caption_embed
-diffsynth/models/boogu_image_dit.py-1186-
-diffsynth/models/boogu_image_dit.py-1187-
-diffsynth/models/boogu_image_dit.py-1188-def apply_rotary_emb(
-diffsynth/models/boogu_image_dit.py-1189-    x: torch.Tensor,
-diffsynth/models/boogu_image_dit.py-1190-    freqs_cis: Union[torch.Tensor, Tuple[torch.Tensor]],
-diffsynth/models/boogu_image_dit.py-1191-    use_real: bool = True,
-diffsynth/models/boogu_image_dit.py-1192-    use_real_unbind_dim: int = -1,
-diffsynth/models/boogu_image_dit.py-1193-) -> Tuple[torch.Tensor, torch.Tensor]:
-diffsynth/models/boogu_image_dit.py-1194-    """
-diffsynth/models/boogu_image_dit.py-1195-    Apply rotary embeddings to input tensors using the given frequency tensor. This function applies rotary embeddings
-diffsynth/models/boogu_image_dit.py-1196-    to the given query or key 'x' tensors using the provided frequency tensor 'freqs_cis'. The input tensors are
-diffsynth/models/boogu_image_dit.py-1197-    reshaped as complex numbers, and the frequency tensor is reshaped for broadcasting compatibility. The resulting
-diffsynth/models/boogu_image_dit.py-1198-    tensors contain rotary embeddings and are returned as real tensors.
-diffsynth/models/boogu_image_dit.py-1199-
-diffsynth/models/boogu_image_dit.py-1200-    Args:
-diffsynth/models/boogu_image_dit.py-1201-        x (`torch.Tensor`):
+diffsynth/configs/model_configs.py-1835-    {
+diffsynth/configs/model_configs.py-1836-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-Image-EntroPack", origin_file_pattern="models/dit_7bit.safetensors")
+diffsynth/configs/model_configs.py-1837-        "model_hash": "9a07491167182716eccb303ded353b22",
+diffsynth/configs/model_configs.py-1838-        "model_name": "minimax_h3_image_dit",
+diffsynth/configs/model_configs.py-1839-        "model_class": "diffsynth.models.minimax_h3_image_dit.MiniMaxH3ImageDiTPruned",
+diffsynth/configs/model_configs.py:1840:        "quant_config": {"load_prequantized": True, "configs": [{"method": "entropack_lossy_quant", "backend_config_kwargs": {"target_bpp": 6.937816964285715, "row_rdo_iterations": 2, "row_rdo_candidates": 20}, "exclude_modules": ["video_patch_proj", "condition_proj", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]}, {"method": "entropack_lossy_quant", "backend_config_kwargs": {"target_bpp": 8.5, "row_rdo_iterations": 2, "row_rdo_candidates": 20}, "target_modules": ["video_patch_proj", "condition_proj", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]}]},
+diffsynth/configs/model_configs.py-1841-    },
+diffsynth/configs/model_configs.py-1842-    {
+diffsynth/configs/model_configs.py-1843-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3-Image", origin_file_pattern="diffusion_models/minimax_h3_image_pruned_bf16.safetensors")
+diffsynth/configs/model_configs.py-1844-        "model_hash": "c8d712f7ceeac803a52fd2a0c5900356",
+diffsynth/configs/model_configs.py-1845-        "model_name": "minimax_h3_image_dit",
 --
-diffsynth/models/flux2_dit.py-127-            scale=self.scale,
-diffsynth/models/flux2_dit.py-128-        )
-diffsynth/models/flux2_dit.py-129-        return t_emb
-diffsynth/models/flux2_dit.py-130-
-diffsynth/models/flux2_dit.py-131-
-diffsynth/models/flux2_dit.py:132:class AdaLayerNormContinuous(nn.Module):
-diffsynth/models/flux2_dit.py-133-    r"""
-diffsynth/models/flux2_dit.py-134-    Adaptive normalization layer with a norm layer (layer_norm or rms_norm).
-diffsynth/models/flux2_dit.py-135-
-diffsynth/models/flux2_dit.py-136-    Args:
-diffsynth/models/flux2_dit.py-137-        embedding_dim (`int`): Embedding dimension to use during projection.
-diffsynth/models/flux2_dit.py-138-        conditioning_embedding_dim (`int`): Dimension of the input condition.
-diffsynth/models/flux2_dit.py-139-        elementwise_affine (`bool`, defaults to `True`):
-diffsynth/models/flux2_dit.py-140-            Boolean flag to denote if affine transformation should be applied.
-diffsynth/models/flux2_dit.py-141-        eps (`float`, defaults to 1e-5): Epsilon factor.
-diffsynth/models/flux2_dit.py-142-        bias (`bias`, defaults to `True`): Boolean flag to denote if bias should be use.
-diffsynth/models/flux2_dit.py-143-        norm_type (`str`, defaults to `"layer_norm"`):
-diffsynth/models/flux2_dit.py-144-            Normalization layer to use. Values supported: "layer_norm", "rms_norm".
-diffsynth/models/flux2_dit.py-145-    """
-diffsynth/models/flux2_dit.py-146-
-diffsynth/models/flux2_dit.py-147-    def __init__(
-diffsynth/models/flux2_dit.py-148-        self,
-diffsynth/models/flux2_dit.py-149-        embedding_dim: int,
-diffsynth/models/flux2_dit.py-150-        conditioning_embedding_dim: int,
+diffsynth/configs/model_configs.py-1849-    {
+diffsynth/configs/model_configs.py-1850-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3-Image", origin_file_pattern="diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors")
+diffsynth/configs/model_configs.py-1851-        "model_hash": "f4559d2cb6a7ca48162d36736555ea22",
+diffsynth/configs/model_configs.py-1852-        "model_name": "minimax_h3_image_dit",
+diffsynth/configs/model_configs.py-1853-        "model_class": "diffsynth.models.minimax_h3_image_dit_comfy.MiniMaxH3ImageDiTComfyPruned",
+diffsynth/configs/model_configs.py:1854:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
+diffsynth/configs/model_configs.py-1855-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_image_dit.MiniMaxH3ImageDiTComfyStateDictConverter",
+diffsynth/configs/model_configs.py-1856-    },
+diffsynth/configs/model_configs.py-1857-    {
+diffsynth/configs/model_configs.py-1858-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3-Image", origin_file_pattern="pdd_fused_heads.safetensors")
+diffsynth/configs/model_configs.py-1859-        "model_hash": "af836167abebf4a4701ab436f291a972",
 --
-diffsynth/models/flux2_dit.py-792-        guidance_embeds: bool = True,
-diffsynth/models/flux2_dit.py-793-    ):
-diffsynth/models/flux2_dit.py-794-        super().__init__()
-diffsynth/models/flux2_dit.py-795-
-diffsynth/models/flux2_dit.py-796-        self.time_proj = Timesteps(num_channels=in_channels, flip_sin_to_cos=True, downscale_freq_shift=0)
-diffsynth/models/flux2_dit.py:797:        self.timestep_embedder = TimestepEmbedding(
-diffsynth/models/flux2_dit.py-798-            in_channels=in_channels, time_embed_dim=embedding_dim, sample_proj_bias=bias
-diffsynth/models/flux2_dit.py-799-        )
-diffsynth/models/flux2_dit.py-800-
-diffsynth/models/flux2_dit.py-801-        if guidance_embeds:
-diffsynth/models/flux2_dit.py-802-            self.guidance_embedder = TimestepEmbedding(
-diffsynth/models/flux2_dit.py-803-                in_channels=in_channels, time_embed_dim=embedding_dim, sample_proj_bias=bias
-diffsynth/models/flux2_dit.py-804-            )
-diffsynth/models/flux2_dit.py-805-        else:
-diffsynth/models/flux2_dit.py-806-            self.guidance_embedder = None
-diffsynth/models/flux2_dit.py-807-
-diffsynth/models/flux2_dit.py-808-    def forward(self, timestep: torch.Tensor, guidance: torch.Tensor) -> torch.Tensor:
-diffsynth/models/flux2_dit.py-809-        timesteps_proj = self.time_proj(timestep)
-diffsynth/models/flux2_dit.py:810:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(timestep.dtype))  # (N, D)
-diffsynth/models/flux2_dit.py-811-
-diffsynth/models/flux2_dit.py-812-        if guidance is not None and self.guidance_embedder is not None:
-diffsynth/models/flux2_dit.py-813-            guidance_proj = self.time_proj(guidance)
-diffsynth/models/flux2_dit.py-814-            guidance_emb = self.guidance_embedder(guidance_proj.to(guidance.dtype))  # (N, D)
-diffsynth/models/flux2_dit.py-815-            time_guidance_emb = timesteps_emb + guidance_emb
-diffsynth/models/flux2_dit.py-816-            return time_guidance_emb
-diffsynth/models/flux2_dit.py-817-        else:
-diffsynth/models/flux2_dit.py-818-            return timesteps_emb
-diffsynth/models/flux2_dit.py-819-
-diffsynth/models/flux2_dit.py-820-
-diffsynth/models/flux2_dit.py-821-class Flux2Modulation(nn.Module):
-diffsynth/models/flux2_dit.py-822-    def __init__(self, dim: int, mod_param_sets: int = 2, bias: bool = False):
-diffsynth/models/flux2_dit.py-823-        super().__init__()
-diffsynth/models/flux2_dit.py-824-        self.mod_param_sets = mod_param_sets
-diffsynth/models/flux2_dit.py-825-
-diffsynth/models/flux2_dit.py-826-        self.linear = nn.Linear(dim, dim * 3 * self.mod_param_sets, bias=bias)
-diffsynth/models/flux2_dit.py-827-        self.act_fn = nn.SiLU()
-diffsynth/models/flux2_dit.py-828-
+diffsynth/configs/model_configs.py-1870-    {
+diffsynth/configs/model_configs.py-1871-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-Image-EntroPack", origin_file_pattern="models/vae_int8.safetensors")
+diffsynth/configs/model_configs.py-1872-        "model_hash": "14b7df9252600e262f14869446c77dfb",
+diffsynth/configs/model_configs.py-1873-        "model_name": "minimax_h3_image_vae",
+diffsynth/configs/model_configs.py-1874-        "model_class": "diffsynth.models.minimax_h3_image_vae.MiniMaxH3ImageVAE",
+diffsynth/configs/model_configs.py:1875:        "quant_config": {"method": "entropack_lossy_quant_int8_raw", "load_prequantized": True, "backend_config_kwargs": {"use_convrot": True, "convrot_groupsize": 256}},
+diffsynth/configs/model_configs.py-1876-    },
+diffsynth/configs/model_configs.py-1877-]
+diffsynth/configs/model_configs.py-1878-
+diffsynth/configs/model_configs.py-1879-sensenova_u1_series = [
+diffsynth/configs/model_configs.py-1880-    {
 --
-diffsynth/models/ltx25_diffusion_video_vae.py-148-    ):
-diffsynth/models/ltx25_diffusion_video_vae.py-149-        super().__init__()
-diffsynth/models/ltx25_diffusion_video_vae.py-150-
-diffsynth/models/ltx25_diffusion_video_vae.py-151-        self.outdim = size_emb_dim
-diffsynth/models/ltx25_diffusion_video_vae.py-152-        self.time_proj = Timesteps(num_channels=256, flip_sin_to_cos=True, downscale_freq_shift=0)
-diffsynth/models/ltx25_diffusion_video_vae.py:153:        self.timestep_embedder = TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim)
-diffsynth/models/ltx25_diffusion_video_vae.py-154-
-diffsynth/models/ltx25_diffusion_video_vae.py-155-    def forward(
-diffsynth/models/ltx25_diffusion_video_vae.py-156-        self,
-diffsynth/models/ltx25_diffusion_video_vae.py-157-        timestep: torch.Tensor,
-diffsynth/models/ltx25_diffusion_video_vae.py-158-        hidden_dtype: torch.dtype,
-diffsynth/models/ltx25_diffusion_video_vae.py-159-    ) -> torch.Tensor:
-diffsynth/models/ltx25_diffusion_video_vae.py-160-        timesteps_proj = self.time_proj(timestep)
-diffsynth/models/ltx25_diffusion_video_vae.py:161:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(dtype=hidden_dtype))  # (N, D)
-diffsynth/models/ltx25_diffusion_video_vae.py-162-        return timesteps_emb
-diffsynth/models/ltx25_diffusion_video_vae.py-163-
-diffsynth/models/ltx25_diffusion_video_vae.py-164-
-diffsynth/models/ltx25_diffusion_video_vae.py-165-class VideoPixelShape(NamedTuple):
-diffsynth/models/ltx25_diffusion_video_vae.py-166-    batch: int
-diffsynth/models/ltx25_diffusion_video_vae.py-167-    frames: int
-diffsynth/models/ltx25_diffusion_video_vae.py-168-    height: int
-diffsynth/models/ltx25_diffusion_video_vae.py-169-    width: int
-diffsynth/models/ltx25_diffusion_video_vae.py-170-    fps: float
-diffsynth/models/ltx25_diffusion_video_vae.py-171-
-diffsynth/models/ltx25_diffusion_video_vae.py-172-
-diffsynth/models/ltx25_diffusion_video_vae.py-173-class SpatioTemporalScaleFactors(NamedTuple):
-diffsynth/models/ltx25_diffusion_video_vae.py-174-    time: int
-diffsynth/models/ltx25_diffusion_video_vae.py-175-    height: int
-diffsynth/models/ltx25_diffusion_video_vae.py-176-    width: int
-diffsynth/models/ltx25_diffusion_video_vae.py-177-
-diffsynth/models/ltx25_diffusion_video_vae.py-178-    @classmethod
-diffsynth/models/ltx25_diffusion_video_vae.py-179-    def default(cls) -> "SpatioTemporalScaleFactors":
+diffsynth/configs/model_configs.py-1963-        # Example: ModelConfig(model_id="DiffSynth-Studio/flux-3-image-klein-entropack", origin_file_pattern="models/dit_4bit.safetensors")
+diffsynth/configs/model_configs.py-1964-        "model_hash": "3899702d86c8f8249bdb1535359c424b",
+diffsynth/configs/model_configs.py-1965-        "model_name": "flux3_dit",
+diffsynth/configs/model_configs.py-1966-        "model_class": "diffsynth.models.flux3_dit.Flux3DiT",
+diffsynth/configs/model_configs.py-1967-        "extra_kwargs": {"flow_map": True},
+diffsynth/configs/model_configs.py:1968:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-1969-    },
+diffsynth/configs/model_configs.py-1970-    {
+diffsynth/configs/model_configs.py-1971-        # Example: ModelConfig(model_id="DiffSynth-Studio/flux-3-image-klein-entropack", origin_file_pattern="models/text_encoder_4bit.safetensors")
+diffsynth/configs/model_configs.py-1972-        "model_hash": "05233849ee3764c2665a2165b5d4adff",
+diffsynth/configs/model_configs.py-1973-        "model_name": "krea2_text_encoder",
+diffsynth/configs/model_configs.py-1974-        "model_class": "diffsynth.models.krea2_text_encoder.Krea2TextEncoder",
+diffsynth/configs/model_configs.py:1975:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
+diffsynth/configs/model_configs.py-1976-    },
+diffsynth/configs/model_configs.py-1977-]
+diffsynth/configs/model_configs.py-1978-
+diffsynth/configs/model_configs.py-1979-fibo_series = [
+diffsynth/configs/model_configs.py-1980-    {
 --
-diffsynth/models/general_modules.py-75-        x = self.act(x)
-diffsynth/models/general_modules.py-76-        x = self.linear_2(x)
-diffsynth/models/general_modules.py-77-        return x
-diffsynth/models/general_modules.py-78-
-diffsynth/models/general_modules.py-79-
-diffsynth/models/general_modules.py:80:class TimestepEmbeddings(torch.nn.Module):
-diffsynth/models/general_modules.py-81-    def __init__(self, dim_in, dim_out, computation_device=None, diffusers_compatible_format=False, scale=1, align_dtype_to_timestep=False, use_additional_t_cond=False):
-diffsynth/models/general_modules.py-82-        super().__init__()
-diffsynth/models/general_modules.py-83-        self.time_proj = TemporalTimesteps(num_channels=dim_in, flip_sin_to_cos=True, downscale_freq_shift=0, computation_device=computation_device, scale=scale, align_dtype_to_timestep=align_dtype_to_timestep)
-diffsynth/models/general_modules.py-84-        if diffusers_compatible_format:
-diffsynth/models/general_modules.py:85:            self.timestep_embedder = DiffusersCompatibleTimestepProj(dim_in, dim_out)
-diffsynth/models/general_modules.py-86-        else:
-diffsynth/models/general_modules.py:87:            self.timestep_embedder = torch.nn.Sequential(
-diffsynth/models/general_modules.py-88-                torch.nn.Linear(dim_in, dim_out), torch.nn.SiLU(), torch.nn.Linear(dim_out, dim_out)
-diffsynth/models/general_modules.py-89-            )
-diffsynth/models/general_modules.py-90-        self.use_additional_t_cond = use_additional_t_cond
-diffsynth/models/general_modules.py-91-        if use_additional_t_cond:
-diffsynth/models/general_modules.py-92-            self.addition_t_embedding = torch.nn.Embedding(2, dim_out)
-diffsynth/models/general_modules.py-93-
-diffsynth/models/general_modules.py-94-    def forward(self, timestep, dtype, addition_t_cond=None):
-diffsynth/models/general_modules.py-95-        time_emb = self.time_proj(timestep).to(dtype)
-diffsynth/models/general_modules.py:96:        time_emb = self.timestep_embedder(time_emb)
-diffsynth/models/general_modules.py-97-        if addition_t_cond is not None:
-diffsynth/models/general_modules.py-98-            addition_t_emb = self.addition_t_embedding(addition_t_cond)
-diffsynth/models/general_modules.py-99-            addition_t_emb = addition_t_emb.to(dtype=dtype)
-diffsynth/models/general_modules.py-100-            time_emb = time_emb + addition_t_emb
-diffsynth/models/general_modules.py-101-        return time_emb
-diffsynth/models/general_modules.py-102-
-diffsynth/models/general_modules.py-103-
-diffsynth/models/general_modules.py-104-class RMSNorm(torch.nn.Module):
-diffsynth/models/general_modules.py-105-    def __init__(self, dim, eps, elementwise_affine=True):
-diffsynth/models/general_modules.py-106-        super().__init__()
-diffsynth/models/general_modules.py-107-        self.eps = eps
-diffsynth/models/general_modules.py-108-        if elementwise_affine:
-diffsynth/models/general_modules.py-109-            self.weight = torch.nn.Parameter(torch.ones((dim,)))
-diffsynth/models/general_modules.py-110-        else:
-diffsynth/models/general_modules.py-111-            self.weight = None
-diffsynth/models/general_modules.py-112-
-diffsynth/models/general_modules.py-113-    def forward(self, hidden_states):
-diffsynth/models/general_modules.py-114-        input_dtype = hidden_states.dtype
+diffsynth/configs/model_configs.py-2053-    {
+diffsynth/configs/model_configs.py-2054-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="avatar-mini/backbone/quantized/model-*.safetensors")
+diffsynth/configs/model_configs.py-2055-        "model_hash": "546174e7cf29b5d23b0b4823c7746037",
+diffsynth/configs/model_configs.py-2056-        "model_name": "vidu_s3_dit",
+diffsynth/configs/model_configs.py-2057-        "model_class": "diffsynth.models.vidu_s3_dit.ViduS3AvatarDiT",
+diffsynth/configs/model_configs.py:2058:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
+diffsynth/configs/model_configs.py-2059-    },
+diffsynth/configs/model_configs.py-2060-    {
+diffsynth/configs/model_configs.py-2061-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="editing-mini/backbone/quantized/model-*.safetensors")
+diffsynth/configs/model_configs.py-2062-        "model_hash": "f519985400a4dc1c97431d9a0709bbba",
+diffsynth/configs/model_configs.py-2063-        "model_name": "vidu_s3_dit",
+diffsynth/configs/model_configs.py-2064-        "model_class": "diffsynth.models.vidu_s3_dit.ViduS3EditingDiT",
+diffsynth/configs/model_configs.py:2065:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
+diffsynth/configs/model_configs.py-2066-    },
+diffsynth/configs/model_configs.py-2067-    {
+diffsynth/configs/model_configs.py-2068-        # Example: ModelConfig(model_id="DiffSynth-Studio/Vidu-S3-Repackage", origin_file_pattern="avatar-pro/bf16/model-*.safetensors")
+diffsynth/configs/model_configs.py-2069-        "model_hash": "55358f6b69e253d3f0e82e03daab23bb",
+diffsynth/configs/model_configs.py-2070-        "model_name": "vidu_s3_moe_dit",
 --
-diffsynth/models/general_modules.py-118-        if self.weight is not None:
-diffsynth/models/general_modules.py-119-            hidden_states = hidden_states * self.weight
-diffsynth/models/general_modules.py-120-        return hidden_states
-diffsynth/models/general_modules.py-121-
-diffsynth/models/general_modules.py-122-
-diffsynth/models/general_modules.py:123:class AdaLayerNorm(torch.nn.Module):
-diffsynth/models/general_modules.py-124-    def __init__(self, dim, single=False, dual=False):
-diffsynth/models/general_modules.py-125-        super().__init__()
-diffsynth/models/general_modules.py-126-        self.single = single
-diffsynth/models/general_modules.py-127-        self.dual = dual
-diffsynth/models/general_modules.py-128-        self.linear = torch.nn.Linear(dim, dim * [[6, 2][single], 9][dual])
-diffsynth/models/general_modules.py-129-        self.norm = torch.nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
-diffsynth/models/general_modules.py-130-
-diffsynth/models/general_modules.py-131-    def forward(self, x, emb):
-diffsynth/models/general_modules.py-132-        emb = self.linear(torch.nn.functional.silu(emb))
-diffsynth/models/general_modules.py-133-        if self.single:
-diffsynth/models/general_modules.py-134-            scale, shift = emb.unsqueeze(1).chunk(2, dim=2)
-diffsynth/models/general_modules.py-135-            x = self.norm(x) * (1 + scale) + shift
-diffsynth/models/general_modules.py-136-            return x
-diffsynth/models/general_modules.py-137-        elif self.dual:
-diffsynth/models/general_modules.py-138-            shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp, shift_msa2, scale_msa2, gate_msa2 = emb.unsqueeze(1).chunk(9, dim=2)
-diffsynth/models/general_modules.py-139-            norm_x = self.norm(x)
-diffsynth/models/general_modules.py-140-            x = norm_x * (1 + scale_msa) + shift_msa
-diffsynth/models/general_modules.py-141-            norm_x2 = norm_x * (1 + scale_msa2) + shift_msa2
---
-diffsynth/models/ltx2_dit.py-138-    ):
-diffsynth/models/ltx2_dit.py-139-        super().__init__()
-diffsynth/models/ltx2_dit.py-140-
-diffsynth/models/ltx2_dit.py-141-        self.outdim = size_emb_dim
-diffsynth/models/ltx2_dit.py-142-        self.time_proj = Timesteps(num_channels=256, flip_sin_to_cos=True, downscale_freq_shift=0)
-diffsynth/models/ltx2_dit.py:143:        self.timestep_embedder = TimestepEmbedding(in_channels=256, time_embed_dim=embedding_dim)
-diffsynth/models/ltx2_dit.py-144-
-diffsynth/models/ltx2_dit.py-145-    def forward(
-diffsynth/models/ltx2_dit.py-146-        self,
-diffsynth/models/ltx2_dit.py-147-        timestep: torch.Tensor,
-diffsynth/models/ltx2_dit.py-148-        hidden_dtype: torch.dtype,
-diffsynth/models/ltx2_dit.py-149-    ) -> torch.Tensor:
-diffsynth/models/ltx2_dit.py-150-        timesteps_proj = self.time_proj(timestep)
-diffsynth/models/ltx2_dit.py:151:        timesteps_emb = self.timestep_embedder(timesteps_proj.to(dtype=hidden_dtype))  # (N, D)
-diffsynth/models/ltx2_dit.py-152-        return timesteps_emb
-diffsynth/models/ltx2_dit.py-153-
-diffsynth/models/ltx2_dit.py-154-
-diffsynth/models/ltx2_dit.py-155-class PerturbationType(Enum):
-diffsynth/models/ltx2_dit.py-156-    """Types of attention perturbations for STG (Spatio-Temporal Guidance)."""
-diffsynth/models/ltx2_dit.py-157-
-diffsynth/models/ltx2_dit.py-158-    SKIP_A2V_CROSS_ATTN = "skip_a2v_cross_attn"
-diffsynth/models/ltx2_dit.py-159-    SKIP_V2A_CROSS_ATTN = "skip_v2a_cross_attn"
-diffsynth/models/ltx2_dit.py-160-    SKIP_VIDEO_SELF_ATTN = "skip_video_self_attn"
-diffsynth/models/ltx2_dit.py-161-    SKIP_AUDIO_SELF_ATTN = "skip_audio_self_attn"
-diffsynth/models/ltx2_dit.py-162-
-diffsynth/models/ltx2_dit.py-163-
-diffsynth/models/ltx2_dit.py-164-@dataclass(frozen=True)
-diffsynth/models/ltx2_dit.py-165-class Perturbation:
-diffsynth/models/ltx2_dit.py-166-    """A single perturbation specifying which attention type to skip and in which blocks."""
-diffsynth/models/ltx2_dit.py-167-
-diffsynth/models/ltx2_dit.py-168-    type: PerturbationType
-diffsynth/models/ltx2_dit.py-169-    blocks: list[int] | None  # None means all blocks
---
-diffsynth/models/ltx2_dit.py-235-def adaln_embedding_coefficient(cross_attention_adaln: bool) -> int:
-diffsynth/models/ltx2_dit.py-236-    """Total number of AdaLN parameters per block."""
-diffsynth/models/ltx2_dit.py-237-    return ADALN_NUM_BASE_PARAMS + (ADALN_NUM_CROSS_ATTN_PARAMS if cross_attention_adaln else 0)
-diffsynth/models/ltx2_dit.py-238-
-diffsynth/models/ltx2_dit.py-239-
-diffsynth/models/ltx2_dit.py:240:class AdaLayerNormSingle(torch.nn.Module):
-diffsynth/models/ltx2_dit.py-241-    r"""
-diffsynth/models/ltx2_dit.py-242-    Norm layer adaptive layer norm single (adaLN-single).
-diffsynth/models/ltx2_dit.py-243-    As proposed in PixArt-Alpha (see: https://arxiv.org/abs/2310.00426; Section 2.3).
-diffsynth/models/ltx2_dit.py-244-    Parameters:
-diffsynth/models/ltx2_dit.py-245-        embedding_dim (`int`): The size of each embedding vector.
-diffsynth/models/ltx2_dit.py-246-        use_additional_conditions (`bool`): To use additional conditions for normalization or not.
-diffsynth/models/ltx2_dit.py-247-    """
-diffsynth/models/ltx2_dit.py-248-
-diffsynth/models/ltx2_dit.py-249-    def __init__(self, embedding_dim: int, embedding_coefficient: int = 6):
-diffsynth/models/ltx2_dit.py-250-        super().__init__()
-diffsynth/models/ltx2_dit.py-251-
-diffsynth/models/ltx2_dit.py-252-        self.emb = PixArtAlphaCombinedTimestepSizeEmbeddings(
-diffsynth/models/ltx2_dit.py-253-            embedding_dim,
-diffsynth/models/ltx2_dit.py-254-            size_emb_dim=embedding_dim // 3,
-diffsynth/models/ltx2_dit.py-255-        )
-diffsynth/models/ltx2_dit.py-256-
-diffsynth/models/ltx2_dit.py-257-        self.silu = torch.nn.SiLU()
-diffsynth/models/ltx2_dit.py-258-        self.linear = torch.nn.Linear(embedding_dim, embedding_coefficient * embedding_dim, bias=True)
---
-diffsynth/models/sensenova_u1_dit.py-728-                num_channels=num_channels,
-diffsynth/models/sensenova_u1_dit.py-729-                downsample_ratio=downsample_ratio,
-diffsynth/models/sensenova_u1_dit.py-730-                rope_theta_vision=rope_theta_vision,
-diffsynth/models/sensenova_u1_dit.py-731-                max_position_embeddings_vision=max_position_embeddings_vision,
-diffsynth/models/sensenova_u1_dit.py-732-            ),
-diffsynth/models/sensenova_u1_dit.py:733:            "timestep_embedder": SenseNovaU1TimestepEmbedder(hidden_size),
-diffsynth/models/sensenova_u1_dit.py-734-        }
-diffsynth/models/sensenova_u1_dit.py-735-        if add_noise_scale_embedding:
-diffsynth/models/sensenova_u1_dit.py-736-            fm_modules["noise_scale_embedder"] = SenseNovaU1TimestepEmbedder(hidden_size)
-diffsynth/models/sensenova_u1_dit.py-737-        fm_modules["fm_head"] = SenseNovaU1ConvDecoder(hidden_size)
-diffsynth/models/sensenova_u1_dit.py-738-        self.fm_modules = nn.ModuleDict(fm_modules)
-diffsynth/models/sensenova_u1_dit.py-739-
-diffsynth/models/sensenova_u1_dit.py-740-    def get_input_embeddings(self):
-diffsynth/models/sensenova_u1_dit.py-741-        return self.language_model.model.embed_tokens
-diffsynth/models/sensenova_u1_dit.py-742-
-diffsynth/models/sensenova_u1_dit.py-743-    def embed_tokens(self, input_ids):
-diffsynth/models/sensenova_u1_dit.py-744-        return self.language_model.model.embed_tokens(input_ids)
-diffsynth/models/sensenova_u1_dit.py-745-
-diffsynth/models/sensenova_u1_dit.py-746-    def compute_noise_scale(self, height, width):
-diffsynth/models/sensenova_u1_dit.py-747-        grid_h = height // self.patch_size
-diffsynth/models/sensenova_u1_dit.py-748-        grid_w = width // self.patch_size
-diffsynth/models/sensenova_u1_dit.py-749-        noise_scale = self.noise_scale
-diffsynth/models/sensenova_u1_dit.py-750-        if self.noise_scale_mode in ("resolution", "dynamic", "dynamic_sqrt"):
-diffsynth/models/sensenova_u1_dit.py-751-            base = float(self.noise_scale_base_image_seq_len)
---
-diffsynth/models/sensenova_u1_dit.py-761-    def extract_gen_feature(self, pixel_values, grid_hw):
-diffsynth/models/sensenova_u1_dit.py-762-        return self.fm_modules["vision_model_mot_gen"](pixel_values=pixel_values, grid_hw=grid_hw)
-diffsynth/models/sensenova_u1_dit.py-763-
-diffsynth/models/sensenova_u1_dit.py-764-    def embed_timestep(self, timestep, noise_scale, num_tokens, batch_size=1):
-diffsynth/models/sensenova_u1_dit.py-765-        t_expanded = timestep.expand(batch_size * num_tokens)
-diffsynth/models/sensenova_u1_dit.py:766:        embeddings = self.fm_modules["timestep_embedder"](t_expanded).view(batch_size, num_tokens, -1)
-diffsynth/models/sensenova_u1_dit.py-767-        if self.add_noise_scale_embedding:
-diffsynth/models/sensenova_u1_dit.py-768-            noise_scale_tensor = torch.full_like(t_expanded, noise_scale / self.noise_scale_max_value)
-diffsynth/models/sensenova_u1_dit.py-769-            noise_embeddings = self.fm_modules["noise_scale_embedder"](noise_scale_tensor)
-diffsynth/models/sensenova_u1_dit.py-770-            embeddings = embeddings + noise_embeddings.view(batch_size, num_tokens, -1)
-diffsynth/models/sensenova_u1_dit.py-771-        return embeddings
-diffsynth/models/sensenova_u1_dit.py-772-
-diffsynth/models/sensenova_u1_dit.py-773-    @sequence_parallel_disabled()
-diffsynth/models/sensenova_u1_dit.py-774-    def encode_prefix(
-diffsynth/models/sensenova_u1_dit.py-775-        self,
-diffsynth/models/sensenova_u1_dit.py-776-        input_ids=None,
-diffsynth/models/sensenova_u1_dit.py-777-        inputs_embeds=None,
-diffsynth/models/sensenova_u1_dit.py-778-        indexes=None,
-diffsynth/models/sensenova_u1_dit.py-779-        attention_mask=None,
-diffsynth/models/sensenova_u1_dit.py-780-        past_key_values=None,
-diffsynth/models/sensenova_u1_dit.py-781-        use_gradient_checkpointing=False,
-diffsynth/models/sensenova_u1_dit.py-782-        use_gradient_checkpointing_offload=False,
-diffsynth/models/sensenova_u1_dit.py-783-    ):
-diffsynth/models/sensenova_u1_dit.py-784-        hidden_states, past_key_values = self.language_model.model(
---
-diffsynth/models/flux_dit.py-193-        hidden_states = hidden_states.to(q.dtype)
-diffsynth/models/flux_dit.py-194-        return hidden_states
-diffsynth/models/flux_dit.py-195-
-diffsynth/models/flux_dit.py-196-
-diffsynth/models/flux_dit.py-197-
-diffsynth/models/flux_dit.py:198:class AdaLayerNormSingle(torch.nn.Module):
-diffsynth/models/flux_dit.py-199-    def __init__(self, dim):
-diffsynth/models/flux_dit.py-200-        super().__init__()
-diffsynth/models/flux_dit.py-201-        self.silu = torch.nn.SiLU()
-diffsynth/models/flux_dit.py-202-        self.linear = torch.nn.Linear(dim, 3 * dim, bias=True)
-diffsynth/models/flux_dit.py-203-        self.norm = torch.nn.LayerNorm(dim, elementwise_affine=False, eps=1e-6)
-diffsynth/models/flux_dit.py-204-
-diffsynth/models/flux_dit.py-205-
-diffsynth/models/flux_dit.py-206-    def forward(self, x, emb):
-diffsynth/models/flux_dit.py-207-        emb = self.linear(self.silu(emb))
-diffsynth/models/flux_dit.py-208-        shift_msa, scale_msa, gate_msa = emb.chunk(3, dim=1)
-diffsynth/models/flux_dit.py-209-        x = self.norm(x) * (1 + scale_msa[:, None]) + shift_msa[:, None]
-diffsynth/models/flux_dit.py-210-        return x, gate_msa
-diffsynth/models/flux_dit.py-211-
-diffsynth/models/flux_dit.py-212-
-diffsynth/models/flux_dit.py-213-
-diffsynth/models/flux_dit.py-214-@sequence_parallel_recipe(
-diffsynth/models/flux_dit.py-215-    split_dimensions_for_inputs={"hidden_states_a": 1, "hidden_states_b": 1, "image_rotary_emb": 2},
-diffsynth/models/flux_dit.py-216-    gather_dimensions_for_outputs={"hidden_states_a": 1, "hidden_states_b": 1},
---
-diffsynth/models/flux_dit.py-274-
-diffsynth/models/flux_dit.py-275-        return hidden_states_a, hidden_states_b
-diffsynth/models/flux_dit.py-276-
-diffsynth/models/flux_dit.py-277-
-diffsynth/models/flux_dit.py-278-
-diffsynth/models/flux_dit.py:279:class AdaLayerNormContinuous(torch.nn.Module):
-diffsynth/models/flux_dit.py-280-    def __init__(self, dim):
-diffsynth/models/flux_dit.py-281-        super().__init__()
-diffsynth/models/flux_dit.py-282-        self.silu = torch.nn.SiLU()
-diffsynth/models/flux_dit.py-283-        self.linear = torch.nn.Linear(dim, dim * 2, bias=True)
-diffsynth/models/flux_dit.py-284-        self.norm = torch.nn.LayerNorm(dim, eps=1e-6, elementwise_affine=False)
-diffsynth/models/flux_dit.py-285-
-diffsynth/models/flux_dit.py-286-    def forward(self, x, conditioning):
-diffsynth/models/flux_dit.py-287-        emb = self.linear(self.silu(conditioning))
-diffsynth/models/flux_dit.py-288-        shift, scale = torch.chunk(emb, 2, dim=1)
-diffsynth/models/flux_dit.py-289-        x = self.norm(x) * (1 + scale)[:, None] + shift[:, None]
-diffsynth/models/flux_dit.py-290-        return x
-diffsynth/models/flux_dit.py-291-
-diffsynth/models/flux_dit.py-292-
-diffsynth/models/flux_dit.py-293-
-diffsynth/models/flux_dit.py-294-class FluxDiT(torch.nn.Module):
-diffsynth/models/flux_dit.py-295-
-diffsynth/models/flux_dit.py-296-    _repeated_blocks = ["FluxJointTransformerBlock", "FluxSingleTransformerBlock"]
-diffsynth/models/flux_dit.py-297-
---
-diffsynth/models/mova_dual_tower_bridge.py-247-        x = self.attn(q, k, v)
-diffsynth/models/mova_dual_tower_bridge.py-248-        return self.o(x)
-diffsynth/models/mova_dual_tower_bridge.py-249-
-diffsynth/models/mova_dual_tower_bridge.py-250-
-diffsynth/models/mova_dual_tower_bridge.py-251-# from diffusers.models.attention import AdaLayerNorm
-diffsynth/models/mova_dual_tower_bridge.py:252:class AdaLayerNorm(nn.Module):
-diffsynth/models/mova_dual_tower_bridge.py-253-    r"""
-diffsynth/models/mova_dual_tower_bridge.py-254-    Norm layer modified to incorporate timestep embeddings.
-diffsynth/models/mova_dual_tower_bridge.py-255-
-diffsynth/models/mova_dual_tower_bridge.py-256-    Parameters:
-diffsynth/models/mova_dual_tower_bridge.py-257-        embedding_dim (`int`): The size of each embedding vector.
-diffsynth/models/mova_dual_tower_bridge.py-258-        num_embeddings (`int`, *optional*): The size of the embeddings dictionary.
-diffsynth/models/mova_dual_tower_bridge.py-259-        output_dim (`int`, *optional*):
-diffsynth/models/mova_dual_tower_bridge.py-260-        norm_elementwise_affine (`bool`, defaults to `False):
-diffsynth/models/mova_dual_tower_bridge.py-261-        norm_eps (`bool`, defaults to `False`):
-diffsynth/models/mova_dual_tower_bridge.py-262-        chunk_dim (`int`, defaults to `0`):
-diffsynth/models/mova_dual_tower_bridge.py-263-    """
-diffsynth/models/mova_dual_tower_bridge.py-264-
-diffsynth/models/mova_dual_tower_bridge.py-265-    def __init__(
-diffsynth/models/mova_dual_tower_bridge.py-266-        self,
-diffsynth/models/mova_dual_tower_bridge.py-267-        embedding_dim: int,
-diffsynth/models/mova_dual_tower_bridge.py-268-        num_embeddings: Optional[int] = None,
-diffsynth/models/mova_dual_tower_bridge.py-269-        output_dim: Optional[int] = None,
-diffsynth/models/mova_dual_tower_bridge.py-270-        norm_elementwise_affine: bool = False,
---
-diffsynth/models/flux_controlnet.py-271-    def from_diffusers(self, state_dict):
-diffsynth/models/flux_controlnet.py-272-        hash_value = hash_state_dict_keys(state_dict)
-diffsynth/models/flux_controlnet.py-273-        global_rename_dict = {
-diffsynth/models/flux_controlnet.py-274-            "context_embedder": "context_embedder",
-diffsynth/models/flux_controlnet.py-275-            "x_embedder": "x_embedder",
-diffsynth/models/flux_controlnet.py:276:            "time_text_embed.timestep_embedder.linear_1": "time_embedder.timestep_embedder.0",
-diffsynth/models/flux_controlnet.py:277:            "time_text_embed.timestep_embedder.linear_2": "time_embedder.timestep_embedder.2",
-diffsynth/models/flux_controlnet.py:278:            "time_text_embed.guidance_embedder.linear_1": "guidance_embedder.timestep_embedder.0",
-diffsynth/models/flux_controlnet.py:279:            "time_text_embed.guidance_embedder.linear_2": "guidance_embedder.timestep_embedder.2",
-diffsynth/models/flux_controlnet.py-280-            "time_text_embed.text_embedder.linear_1": "pooled_text_embedder.0",
-diffsynth/models/flux_controlnet.py-281-            "time_text_embed.text_embedder.linear_2": "pooled_text_embedder.2",
-diffsynth/models/flux_controlnet.py-282-            "norm_out.linear": "final_norm_out.linear",
-diffsynth/models/flux_controlnet.py-283-            "proj_out": "final_proj_out",
-diffsynth/models/flux_controlnet.py-284-        }
-diffsynth/models/flux_controlnet.py-285-        rename_dict = {
-diffsynth/models/flux_controlnet.py-286-            "proj_out": "proj_out",
-diffsynth/models/flux_controlnet.py-287-            "norm1.linear": "norm1_a.linear",
-diffsynth/models/flux_controlnet.py-288-            "norm1_context.linear": "norm1_b.linear",
-diffsynth/models/flux_controlnet.py-289-            "attn.to_q": "attn.a_to_q",
-diffsynth/models/flux_controlnet.py-290-            "attn.to_k": "attn.a_to_k",
-diffsynth/models/flux_controlnet.py-291-            "attn.to_v": "attn.a_to_v",
-diffsynth/models/flux_controlnet.py-292-            "attn.to_out.0": "attn.a_to_out",
-diffsynth/models/flux_controlnet.py-293-            "attn.add_q_proj": "attn.b_to_q",
-diffsynth/models/flux_controlnet.py-294-            "attn.add_k_proj": "attn.b_to_k",
-diffsynth/models/flux_controlnet.py-295-            "attn.add_v_proj": "attn.b_to_v",
-diffsynth/models/flux_controlnet.py-296-            "attn.to_add_out": "attn.b_to_out",
-diffsynth/models/flux_controlnet.py-297-            "ff.net.0.proj": "ff_a.0",
+diffsynth/configs/model_configs.py-2095-    {
+diffsynth/configs/model_configs.py-2096-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="refiner/avatar/quantized/model-*.safetensors")
+diffsynth/configs/model_configs.py-2097-        "model_hash": "76a28fceeeec3252059f19de8889e836",
+diffsynth/configs/model_configs.py-2098-        "model_name": "vidu_s3_refiner",
+diffsynth/configs/model_configs.py-2099-        "model_class": "diffsynth.models.vidu_s3_refiner.ViduS3Refiner",
+diffsynth/configs/model_configs.py:2100:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
+diffsynth/configs/model_configs.py-2101-    },
+diffsynth/configs/model_configs.py-2102-    {
+diffsynth/configs/model_configs.py-2103-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="refiner/editing/quantized/model-*.safetensors")
+diffsynth/configs/model_configs.py-2104-        "model_hash": "1bc305b9988292f55e418166c94ab95b",
+diffsynth/configs/model_configs.py-2105-        "model_name": "vidu_s3_refiner",
+diffsynth/configs/model_configs.py-2106-        "model_class": "diffsynth.models.vidu_s3_refiner.ViduS3Refiner",
+diffsynth/configs/model_configs.py-2107-        "extra_kwargs": {"task": "editing", "dac_channels": 0, "rope_interpolate_factor": 1.0},
+diffsynth/configs/model_configs.py:2108:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
+diffsynth/configs/model_configs.py-2109-    },
+diffsynth/configs/model_configs.py-2110-    {
+diffsynth/configs/model_configs.py-2111-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="avatar-mini/backbone/bf16/model-*.safetensors")
+diffsynth/configs/model_configs.py-2112-        "model_hash": "53049d5a6dd578fb85a0baee504d92ba",
+diffsynth/configs/model_configs.py-2113-        "model_name": "vidu_s3_dit",
 
-✅ Process 60183 has finished execution
+✅ Process 61350 has finished execution
