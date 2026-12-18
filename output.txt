@@ -1,708 +1,1403 @@
-Process started with PID 61350 (shell: /bin/bash)
-Initial output:
-diffsynth/core/quant/config.py-17-def register_quant_method(name, backend, config_factory, label=""):
-diffsynth/core/quant/config.py-18-    QUANT_METHODS[name] = QuantMethodSpec(backend=backend, config_factory=config_factory, label=label)
-diffsynth/core/quant/config.py-19-
-diffsynth/core/quant/config.py-20-
-diffsynth/core/quant/config.py-21-def describe_quant_method(name):
-diffsynth/core/quant/config.py:22:    """Print a method's backend, label, and the accepted `backend_config_kwargs` with defaults."""
-diffsynth/core/quant/config.py-23-    from . import backends
-diffsynth/core/quant/config.py-24-    backends.load_all_backends()
-diffsynth/core/quant/config.py-25-    if name not in QUANT_METHODS:
-diffsynth/core/quant/config.py-26-        raise ValueError(f"Unknown quantization method: {name}. Available methods:\n{_available_methods()}")
-diffsynth/core/quant/config.py-27-    spec = QUANT_METHODS[name]
---
-diffsynth/core/quant/config.py-36-    lines.append(f"backend config: {cls.__module__}.{cls.__qualname__}")
-diffsynth/core/quant/config.py-37-    all_fields = fields(config)
-diffsynth/core/quant/config.py-38-    user_fields = [f for f in all_fields if f.init]
-diffsynth/core/quant/config.py-39-    pinned_fields = [f for f in all_fields if not f.init]
-diffsynth/core/quant/config.py-40-    if user_fields:
-diffsynth/core/quant/config.py:41:        lines.append("backend_config_kwargs (user-tunable):")
-diffsynth/core/quant/config.py-42-        width = max(len(f.name) for f in user_fields)
-diffsynth/core/quant/config.py-43-        lines += [f"  {f.name:<{width}} = {getattr(config, f.name)!r}" for f in user_fields]
-diffsynth/core/quant/config.py-44-    if pinned_fields:
-diffsynth/core/quant/config.py-45-        lines.append("pinned by method (not overridable):")
-diffsynth/core/quant/config.py-46-        lines += [f"  {f.name} = {getattr(config, f.name)!r}" for f in pinned_fields]
---
-diffsynth/core/quant/config.py-110-    Fields:
-diffsynth/core/quant/config.py-111-        method: name from QUANT_METHODS, determines backend + scheme + backend config.
-diffsynth/core/quant/config.py-112-        mode: "dynamic" keeps the backend-native quantized Linear, which dequantizes
-diffsynth/core/quant/config.py-113-            its weight on every forward; "dequant_once" dequantizes to a plain fp
-diffsynth/core/quant/config.py-114-            `nn.Linear` right after the weights are quantized or loaded.
-diffsynth/core/quant/config.py:115:        target_modules / exclude_modules: list of module names; a layer is matched if
-diffsynth/core/quant/config.py-116-            its full dotted name equals an entry, or ends with "." + entry
-diffsynth/core/quant/config.py-117-            (e.g. "img_mod.1" matches "transformer_blocks.0.img_mod.1").
-diffsynth/core/quant/config.py:118:        backend_config_kwargs: passed through to the method's backend config factory
-diffsynth/core/quant/config.py-119-            (e.g. nf4 blocksize); `describe_quant_method(name)` prints what a method
-diffsynth/core/quant/config.py-120-            accepts.
-diffsynth/core/quant/config.py-121-        load_prequantized: the checkpoint already holds quantized weights; load them
-diffsynth/core/quant/config.py-122-            directly instead of quantizing fp weights online.
-diffsynth/core/quant/config.py-123-    """
-diffsynth/core/quant/config.py-124-    method: str = None
-diffsynth/core/quant/config.py-125-    mode: str = "dynamic"
-diffsynth/core/quant/config.py-126-    target_modules: Optional[list] = None
-diffsynth/core/quant/config.py:127:    exclude_modules: Optional[list] = None
-diffsynth/core/quant/config.py:128:    backend_config_kwargs: dict = field(default_factory=dict)
-diffsynth/core/quant/config.py-129-    load_prequantized: bool = False
-diffsynth/core/quant/config.py-130-
-diffsynth/core/quant/config.py-131-    def __post_init__(self):
-diffsynth/core/quant/config.py-132-        if self.method is None:
-diffsynth/core/quant/config.py-133-            raise ValueError(f"`QuantizeConfig.method` is required. Available methods:\n{_available_methods()}")
-diffsynth/core/quant/config.py-134-        if self.mode not in ("dynamic", "dequant_once"):
-diffsynth/core/quant/config.py-135-            raise ValueError(f"`QuantizeConfig.mode` should be `dynamic` or `dequant_once`, but got `{self.mode}`.")
-diffsynth/core/quant/config.py:136:        for field_name in ("target_modules", "exclude_modules"):
-diffsynth/core/quant/config.py-137-            value = getattr(self, field_name)
-diffsynth/core/quant/config.py-138-            if value is not None and not isinstance(value, list):
-diffsynth/core/quant/config.py-139-                raise ValueError(f"`QuantizeConfig.{field_name}` should be a list of module names, but got `{type(value).__name__}`.")
-diffsynth/core/quant/config.py-140-        self.backend = self._build_backend()
-diffsynth/core/quant/config.py-141-
---
-diffsynth/core/quant/config.py-148-        if spec.backend not in QUANT_BACKENDS:
-diffsynth/core/quant/config.py-149-            raise ValueError(f"Quantization backend `{spec.backend}` (required by method `{self.method}`) is not registered.")
-diffsynth/core/quant/config.py-150-        backend = QUANT_BACKENDS[spec.backend]()
-diffsynth/core/quant/config.py-151-        backend.validate_environment()
-diffsynth/core/quant/config.py-152-        backend.announce_environment()
-diffsynth/core/quant/config.py:153:        backend.config = spec.config_factory(dict(self.backend_config_kwargs))
-diffsynth/core/quant/config.py-154-        return backend
-diffsynth/core/quant/config.py-155-
-diffsynth/core/quant/config.py-156-    def quantize_model(self, model: torch.nn.Module, compute_device=None, model_device=None):
-diffsynth/core/quant/config.py-157-        """
-diffsynth/core/quant/config.py-158-        Quantize the targeted `nn.Linear` layers of an fp model in place, keeping each
---
-diffsynth/core/quant/config.py-315-            return False
-diffsynth/core/quant/config.py-316-        if self.is_quantized_linear(module):
-diffsynth/core/quant/config.py-317-            return False
-diffsynth/core/quant/config.py-318-        if self.target_modules is not None and not self._name_matches(full_name, self.target_modules):
-diffsynth/core/quant/config.py-319-            return False
-diffsynth/core/quant/config.py:320:        if self._name_matches(full_name, self.exclude_modules):
-diffsynth/core/quant/config.py-321-            return False
-diffsynth/core/quant/config.py-322-        return True
-diffsynth/core/quant/config.py-323-
-diffsynth/core/quant/config.py-324-    def _replace_target_linears(self, model, transform):
-diffsynth/core/quant/config.py-325-        replaced = [
---
-diffsynth/core/quant/config.py-357-    methods to different layers, e.g. nf4 for attention/MLP and int8 for the
-diffsynth/core/quant/config.py-358-    quantization-sensitive modulation layers:
-diffsynth/core/quant/config.py-359-
-diffsynth/core/quant/config.py-360-        mod_layers = ["img_mod.1", "txt_mod.1", ...]
-diffsynth/core/quant/config.py-361-        cfg = MixedQuantizeConfig(configs=[
-diffsynth/core/quant/config.py:362:            QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
-diffsynth/core/quant/config.py-363-            QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
-diffsynth/core/quant/config.py-364-        ])
-diffsynth/core/quant/config.py-365-        cfg.quantize_model(model, compute_device="cuda")
-diffsynth/core/quant/config.py-366-
-diffsynth/core/quant/config.py-367-    The passes run in `configs` order. Their matched layer sets must be pairwise
---
-diffsynth/core/quant/base.py-15-    def from_kwargs(cls, kwargs):
-diffsynth/core/quant/base.py-16-        accepted = {f.name for f in fields(cls) if f.init}
-diffsynth/core/quant/base.py-17-        unknown = set(kwargs) - accepted
-diffsynth/core/quant/base.py-18-        if unknown:
-diffsynth/core/quant/base.py-19-            raise ValueError(
-diffsynth/core/quant/base.py:20:                f"`backend_config_kwargs` {sorted(unknown)} are not accepted by `{cls.__name__}`. Accepted: {sorted(accepted) or '(none)'}."
-diffsynth/core/quant/base.py-21-            )
-diffsynth/core/quant/base.py-22-        return cls(**kwargs)
-diffsynth/core/quant/base.py-23-
-diffsynth/core/quant/base.py-24-
-diffsynth/core/quant/base.py-25-class QuantBackend(ABC):
---
-diffsynth/utils/quant/serialization.py-56-
-diffsynth/utils/quant/serialization.py-57-def test_save_quantized_model():
-diffsynth/utils/quant/serialization.py-58-    dit_quantize = QuantizeConfig(
-diffsynth/utils/quant/serialization.py-59-        method="bitsandbytes_nf4",
-diffsynth/utils/quant/serialization.py-60-        mode="dynamic",
-diffsynth/utils/quant/serialization.py:61:        exclude_modules=[
-diffsynth/utils/quant/serialization.py-62-            "time_embedder.proj_in", "time_embedder.proj_out",
-diffsynth/utils/quant/serialization.py-63-            "video_patch_proj", "audio_patch_proj", "condition_proj",
-diffsynth/utils/quant/serialization.py-64-            "final_layer.video_out", "final_layer.audio_out",
-diffsynth/utils/quant/serialization.py-65-        ],
-diffsynth/utils/quant/serialization.py-66-    )
---
-diffsynth/utils/quant/serialization.py-72-    mod_layers = [
-diffsynth/utils/quant/serialization.py-73-        "img_mod.1", "txt_mod.1", "norm_out.linear", "img_in", "txt_in", "proj_out",
-diffsynth/utils/quant/serialization.py-74-        "timestep_embedder.linear_1", "timestep_embedder.linear_2",
-diffsynth/utils/quant/serialization.py-75-    ]
-diffsynth/utils/quant/serialization.py-76-    dit_quantize = MixedQuantizeConfig(configs=[
-diffsynth/utils/quant/serialization.py:77:        QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
-diffsynth/utils/quant/serialization.py-78-        QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
-diffsynth/utils/quant/serialization.py-79-    ])
-diffsynth/utils/quant/serialization.py-80-    dit_config = ModelConfig(model_id="Qwen/Qwen-Image-2512", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors", quantize=dit_quantize)
-diffsynth/utils/quant/serialization.py-81-    print(save_quantized_model(dit_config, "models/DiffSynth-Studio/Qwen-Image-2512-mixed/qwen-image-2512-nf4-int8mod.safetensors"))
---
-diffsynth/core/quant/backends/torchao.py-103-        if module.bias is not None:
-diffsynth/core/quant/backends/torchao.py-104-            linear.bias = torch.nn.Parameter(module.bias.data.to(dtype=compute_dtype, device=fp_weight.device), requires_grad=False)
-diffsynth/core/quant/backends/torchao.py-105-        return linear if model_device is None else linear.to(device=model_device)
-diffsynth/core/quant/backends/torchao.py-106-
-diffsynth/core/quant/backends/torchao.py-107-
-diffsynth/core/quant/backends/torchao.py:108:def _int8_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:109:    backend_config_kwargs.setdefault("version", 2)
-diffsynth/core/quant/backends/torchao.py:110:    return Int8WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-111-
-diffsynth/core/quant/backends/torchao.py-112-
-diffsynth/core/quant/backends/torchao.py:113:def _int4_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:114:    return Int4WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-115-
-diffsynth/core/quant/backends/torchao.py-116-
-diffsynth/core/quant/backends/torchao.py:117:def _fp8_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:118:    return Float8WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-119-
-diffsynth/core/quant/backends/torchao.py-120-
-diffsynth/core/quant/backends/torchao.py:121:def _int8_dynamic_activation_int8_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:122:    backend_config_kwargs.setdefault("version", 2)
-diffsynth/core/quant/backends/torchao.py:123:    return Int8DynamicActivationInt8WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-124-
-diffsynth/core/quant/backends/torchao.py-125-
-diffsynth/core/quant/backends/torchao.py:126:def _float8_dynamic_activation_float8_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:127:    return Float8DynamicActivationFloat8WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-128-
-diffsynth/core/quant/backends/torchao.py-129-
-diffsynth/core/quant/backends/torchao.py:130:def _float8_dynamic_activation_int4_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:131:    return Float8DynamicActivationInt4WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-132-
-diffsynth/core/quant/backends/torchao.py-133-
-diffsynth/core/quant/backends/torchao.py-134-def _mx_dynamic_activation_mx_weight(elem_dtype):
-diffsynth/core/quant/backends/torchao.py:135:    def factory(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py-136-        dtype = getattr(torch, elem_dtype, None)
-diffsynth/core/quant/backends/torchao.py-137-        if dtype is None:
-diffsynth/core/quant/backends/torchao.py-138-            raise ImportError(f"This torch build has no `torch.{elem_dtype}`, required by the MX config.")
-diffsynth/core/quant/backends/torchao.py-139-        kwargs = {"block_size": 32, "activation_dtype": dtype, "weight_dtype": dtype}
-diffsynth/core/quant/backends/torchao.py:140:        kwargs.update(backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-141-        return MXDynamicActivationMXWeightConfig(**kwargs)
-diffsynth/core/quant/backends/torchao.py-142-    return factory
-diffsynth/core/quant/backends/torchao.py-143-
-diffsynth/core/quant/backends/torchao.py-144-
-diffsynth/core/quant/backends/torchao.py:145:def _nvfp4_dynamic_activation_nvfp4_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:146:    return NVFP4DynamicActivationNVFP4WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-147-
-diffsynth/core/quant/backends/torchao.py-148-
-diffsynth/core/quant/backends/torchao.py:149:def _nvfp4_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:150:    return NVFP4WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-151-
-diffsynth/core/quant/backends/torchao.py-152-
-diffsynth/core/quant/backends/torchao.py-153-register_quant_method("torchao_int8_w8a16", "torchao", _int8_weight_only, label="8bit, int8, weight-only")
-diffsynth/core/quant/backends/torchao.py-154-register_quant_method("torchao_int4_w4a16", "torchao", _int4_weight_only, label="W4A16, int4 weight-only")
-diffsynth/core/quant/backends/torchao.py-155-register_quant_method("torchao_fp8_w8a16", "torchao", _fp8_weight_only, label="8bit, fp8, weight-only")
---
-diffsynth/diffusion/training_module.py-175-                "clear_parameters": True,
-diffsynth/diffusion/training_module.py-176-            }
-diffsynth/diffusion/training_module.py-177-        else:
-diffsynth/diffusion/training_module.py-178-            return {}
-diffsynth/diffusion/training_module.py-179-    
-diffsynth/diffusion/training_module.py:180:    def parse_quant_options(self, quant_options):
-diffsynth/diffusion/training_module.py-181-        quant_map = {}
-diffsynth/diffusion/training_module.py:182:        if quant_options is None:
-diffsynth/diffusion/training_module.py-183-            return quant_map
-diffsynth/diffusion/training_module.py-184-
-diffsynth/diffusion/training_module.py-185-        # JSON format
-diffsynth/diffusion/training_module.py:186:        if quant_options.lstrip().startswith("{"):
-diffsynth/diffusion/training_module.py:187:            json_options = json.loads(quant_options)
-diffsynth/diffusion/training_module.py-188-            for model_string, value in json_options.items():
-diffsynth/diffusion/training_module.py-189-                if not isinstance(value, dict):
-diffsynth/diffusion/training_module.py-190-                    raise ValueError(f"Failed to parse quant option JSON: the config for `{model_string}` must be an object, got {type(value).__name__}.")
-diffsynth/diffusion/training_module.py-191-                child_configs = value.pop("configs", None)
-diffsynth/diffusion/training_module.py-192-                for config_dict in [value] + (child_configs if isinstance(child_configs, list) else []):
---
-diffsynth/diffusion/training_module.py-199-                    raise ValueError(f"Quantization method(s) {methods} are not differentiable, so they cannot be used for training.")
-diffsynth/diffusion/training_module.py-200-                quant_map[self.normalize_quant_key(model_string)] = quant_config
-diffsynth/diffusion/training_module.py-201-            return quant_map
-diffsynth/diffusion/training_module.py-202-
-diffsynth/diffusion/training_module.py-203-        # Semicolon-separated format
-diffsynth/diffusion/training_module.py:204:        for entry in quant_options.split(";"):
-diffsynth/diffusion/training_module.py-205-            if entry == "":
-diffsynth/diffusion/training_module.py-206-                continue
-diffsynth/diffusion/training_module.py-207-            model_string, sep, spec = entry.rpartition(":")
-diffsynth/diffusion/training_module.py-208-            if sep == "":
-diffsynth/diffusion/training_module.py:209:                raise ValueError(f"Failed to parse quant option: `{entry}`. Expected `<model_string>:<method>[/<exclude_modules>]`.")
-diffsynth/diffusion/training_module.py-210-            if spec == "":
-diffsynth/diffusion/training_module.py-211-                continue
-diffsynth/diffusion/training_module.py-212-            method, _, excludes = spec.partition("/")
-diffsynth/diffusion/training_module.py:213:            exclude_modules = excludes.split(",") if excludes != "" else None
-diffsynth/diffusion/training_module.py:214:            quant_config = QuantizeConfig(method=method, exclude_modules=exclude_modules)
-diffsynth/diffusion/training_module.py-215-            if not quant_config.backend.capabilities().get("is_differentiable", True):
-diffsynth/diffusion/training_module.py-216-                raise ValueError(f"Quantization method `{method}` is not differentiable, so it cannot be used for training (frozen quantized layers must pass gradients through to LoRA branches). Choose a method whose backend declares `is_differentiable=True`.")
-diffsynth/diffusion/training_module.py-217-            quant_map[self.normalize_quant_key(model_string)] = quant_config
-diffsynth/diffusion/training_module.py-218-        return quant_map
-diffsynth/diffusion/training_module.py-219-
---
-diffsynth/diffusion/training_module.py-231-        quant_config = quant_map.get(self.normalize_quant_key(model_string))
-diffsynth/diffusion/training_module.py-232-        if quant_config is None and len(quant_map) > 0:
-diffsynth/diffusion/training_module.py-233-            print(f"No quant option matches `{model_string}`. This model is loaded without quantization. Parsed quant options: {({key: config.method for key, config in quant_map.items()})}.")
-diffsynth/diffusion/training_module.py-234-        return quant_config
-diffsynth/diffusion/training_module.py-235-
-diffsynth/diffusion/training_module.py:236:    def parse_model_configs(self, model_paths, model_id_with_origin_paths, fp8_models=None, offload_models=None, quant_options=None, device="cpu", extra_model_config_file=None):
-diffsynth/diffusion/training_module.py-237-        self.register_extra_model_config(extra_model_config_file)
-diffsynth/diffusion/training_module.py-238-        fp8_models = [] if fp8_models is None else fp8_models.split(",")
-diffsynth/diffusion/training_module.py-239-        offload_models = [] if offload_models is None else offload_models.split(",")
-diffsynth/diffusion/training_module.py:240:        quant_map = self.parse_quant_options(quant_options)
-diffsynth/diffusion/training_module.py-241-        model_configs = []
-diffsynth/diffusion/training_module.py-242-        if model_paths is not None:
-diffsynth/diffusion/training_module.py-243-            model_paths = json.loads(model_paths)
-diffsynth/diffusion/training_module.py-244-            for path in model_paths:
-diffsynth/diffusion/training_module.py-245-                vram_config = self.parse_vram_config(
---
-diffsynth/diffusion/parsers.py-34-    parser.add_argument("--offload_models", default=None, type=str, help="Models with offload, comma-separated. Only used in splited training.")
-diffsynth/diffusion/parsers.py-35-    parser.add_argument("--resume_from_checkpoint", default=None, type=str, help="Resume training from checkpoint file. Only single model training is supported.")
-diffsynth/diffusion/parsers.py-36-    return parser
-diffsynth/diffusion/parsers.py-37-
-diffsynth/diffusion/parsers.py-38-def add_quant_config(parser: argparse.ArgumentParser):
-diffsynth/diffusion/parsers.py:39:    parser.add_argument("--quant_options", type=str, default=None, help="Dynamically quantize loaded models. Semicolon-separated entries, each `<model_string>:<method>[/<exclude_modules>]`, where `<model_string>` matches an entry in `--model_paths`/`--model_id_with_origin_paths`, `method` is a registered method (e.g. bitsandbytes_nf4), and `exclude_modules` optionally lists layers kept in full precision. Alternatively, pass a JSON object mapping the same model strings to configs: `method`, optional `backend_config_kwargs` (method-specific parameters), and `target_modules`/`exclude_modules` (JSON lists of layer names). For example: --quant_options '{\"org/model:transformer/*.safetensors\": {\"method\": \"bitsandbytes_nf4\", \"backend_config_kwargs\": {\"blocksize\": 64}, \"exclude_modules\": [\"to_q\"]}}'. For mixed quantization, use a `configs` list of these configs instead of `method`, with `target_modules`/`exclude_modules` selecting non-overlapping layer sets.")
-diffsynth/diffusion/parsers.py-40-    return parser
-diffsynth/diffusion/parsers.py-41-
-diffsynth/diffusion/parsers.py-42-def add_training_config(parser: argparse.ArgumentParser):
-diffsynth/diffusion/parsers.py-43-    parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate.")
-diffsynth/diffusion/parsers.py-44-    parser.add_argument("--num_epochs", type=int, default=1, help="Number of epochs.")
---
-diffsynth/core/quant/config.py-17-def register_quant_method(name, backend, config_factory, label=""):
-diffsynth/core/quant/config.py-18-    QUANT_METHODS[name] = QuantMethodSpec(backend=backend, config_factory=config_factory, label=label)
-diffsynth/core/quant/config.py-19-
-diffsynth/core/quant/config.py-20-
-diffsynth/core/quant/config.py-21-def describe_quant_method(name):
-diffsynth/core/quant/config.py:22:    """Print a method's backend, label, and the accepted `backend_config_kwargs` with defaults."""
-diffsynth/core/quant/config.py-23-    from . import backends
-diffsynth/core/quant/config.py-24-    backends.load_all_backends()
-diffsynth/core/quant/config.py-25-    if name not in QUANT_METHODS:
-diffsynth/core/quant/config.py-26-        raise ValueError(f"Unknown quantization method: {name}. Available methods:\n{_available_methods()}")
-diffsynth/core/quant/config.py-27-    spec = QUANT_METHODS[name]
---
-diffsynth/core/quant/config.py-36-    lines.append(f"backend config: {cls.__module__}.{cls.__qualname__}")
-diffsynth/core/quant/config.py-37-    all_fields = fields(config)
-diffsynth/core/quant/config.py-38-    user_fields = [f for f in all_fields if f.init]
-diffsynth/core/quant/config.py-39-    pinned_fields = [f for f in all_fields if not f.init]
-diffsynth/core/quant/config.py-40-    if user_fields:
-diffsynth/core/quant/config.py:41:        lines.append("backend_config_kwargs (user-tunable):")
-diffsynth/core/quant/config.py-42-        width = max(len(f.name) for f in user_fields)
-diffsynth/core/quant/config.py-43-        lines += [f"  {f.name:<{width}} = {getattr(config, f.name)!r}" for f in user_fields]
-diffsynth/core/quant/config.py-44-    if pinned_fields:
-diffsynth/core/quant/config.py-45-        lines.append("pinned by method (not overridable):")
-diffsynth/core/quant/config.py-46-        lines += [f"  {f.name} = {getattr(config, f.name)!r}" for f in pinned_fields]
---
-diffsynth/core/quant/config.py-110-    Fields:
-diffsynth/core/quant/config.py-111-        method: name from QUANT_METHODS, determines backend + scheme + backend config.
-diffsynth/core/quant/config.py-112-        mode: "dynamic" keeps the backend-native quantized Linear, which dequantizes
-diffsynth/core/quant/config.py-113-            its weight on every forward; "dequant_once" dequantizes to a plain fp
-diffsynth/core/quant/config.py-114-            `nn.Linear` right after the weights are quantized or loaded.
-diffsynth/core/quant/config.py:115:        target_modules / exclude_modules: list of module names; a layer is matched if
-diffsynth/core/quant/config.py-116-            its full dotted name equals an entry, or ends with "." + entry
-diffsynth/core/quant/config.py-117-            (e.g. "img_mod.1" matches "transformer_blocks.0.img_mod.1").
-diffsynth/core/quant/config.py:118:        backend_config_kwargs: passed through to the method's backend config factory
-diffsynth/core/quant/config.py-119-            (e.g. nf4 blocksize); `describe_quant_method(name)` prints what a method
-diffsynth/core/quant/config.py-120-            accepts.
-diffsynth/core/quant/config.py-121-        load_prequantized: the checkpoint already holds quantized weights; load them
-diffsynth/core/quant/config.py-122-            directly instead of quantizing fp weights online.
-diffsynth/core/quant/config.py-123-    """
-diffsynth/core/quant/config.py-124-    method: str = None
-diffsynth/core/quant/config.py-125-    mode: str = "dynamic"
-diffsynth/core/quant/config.py-126-    target_modules: Optional[list] = None
-diffsynth/core/quant/config.py:127:    exclude_modules: Optional[list] = None
-diffsynth/core/quant/config.py:128:    backend_config_kwargs: dict = field(default_factory=dict)
-diffsynth/core/quant/config.py-129-    load_prequantized: bool = False
-diffsynth/core/quant/config.py-130-
-diffsynth/core/quant/config.py-131-    def __post_init__(self):
-diffsynth/core/quant/config.py-132-        if self.method is None:
-diffsynth/core/quant/config.py-133-            raise ValueError(f"`QuantizeConfig.method` is required. Available methods:\n{_available_methods()}")
-diffsynth/core/quant/config.py-134-        if self.mode not in ("dynamic", "dequant_once"):
-diffsynth/core/quant/config.py-135-            raise ValueError(f"`QuantizeConfig.mode` should be `dynamic` or `dequant_once`, but got `{self.mode}`.")
-diffsynth/core/quant/config.py:136:        for field_name in ("target_modules", "exclude_modules"):
-diffsynth/core/quant/config.py-137-            value = getattr(self, field_name)
-diffsynth/core/quant/config.py-138-            if value is not None and not isinstance(value, list):
-diffsynth/core/quant/config.py-139-                raise ValueError(f"`QuantizeConfig.{field_name}` should be a list of module names, but got `{type(value).__name__}`.")
-diffsynth/core/quant/config.py-140-        self.backend = self._build_backend()
-diffsynth/core/quant/config.py-141-
---
-diffsynth/core/quant/config.py-148-        if spec.backend not in QUANT_BACKENDS:
-diffsynth/core/quant/config.py-149-            raise ValueError(f"Quantization backend `{spec.backend}` (required by method `{self.method}`) is not registered.")
-diffsynth/core/quant/config.py-150-        backend = QUANT_BACKENDS[spec.backend]()
-diffsynth/core/quant/config.py-151-        backend.validate_environment()
-diffsynth/core/quant/config.py-152-        backend.announce_environment()
-diffsynth/core/quant/config.py:153:        backend.config = spec.config_factory(dict(self.backend_config_kwargs))
-diffsynth/core/quant/config.py-154-        return backend
-diffsynth/core/quant/config.py-155-
-diffsynth/core/quant/config.py-156-    def quantize_model(self, model: torch.nn.Module, compute_device=None, model_device=None):
-diffsynth/core/quant/config.py-157-        """
-diffsynth/core/quant/config.py-158-        Quantize the targeted `nn.Linear` layers of an fp model in place, keeping each
---
-diffsynth/core/quant/config.py-315-            return False
-diffsynth/core/quant/config.py-316-        if self.is_quantized_linear(module):
-diffsynth/core/quant/config.py-317-            return False
-diffsynth/core/quant/config.py-318-        if self.target_modules is not None and not self._name_matches(full_name, self.target_modules):
-diffsynth/core/quant/config.py-319-            return False
-diffsynth/core/quant/config.py:320:        if self._name_matches(full_name, self.exclude_modules):
-diffsynth/core/quant/config.py-321-            return False
-diffsynth/core/quant/config.py-322-        return True
-diffsynth/core/quant/config.py-323-
-diffsynth/core/quant/config.py-324-    def _replace_target_linears(self, model, transform):
-diffsynth/core/quant/config.py-325-        replaced = [
---
-diffsynth/core/quant/config.py-357-    methods to different layers, e.g. nf4 for attention/MLP and int8 for the
-diffsynth/core/quant/config.py-358-    quantization-sensitive modulation layers:
-diffsynth/core/quant/config.py-359-
-diffsynth/core/quant/config.py-360-        mod_layers = ["img_mod.1", "txt_mod.1", ...]
-diffsynth/core/quant/config.py-361-        cfg = MixedQuantizeConfig(configs=[
-diffsynth/core/quant/config.py:362:            QuantizeConfig(method="bitsandbytes_nf4", exclude_modules=mod_layers),
-diffsynth/core/quant/config.py-363-            QuantizeConfig(method="torchao_int8_w8a16", target_modules=mod_layers),
-diffsynth/core/quant/config.py-364-        ])
-diffsynth/core/quant/config.py-365-        cfg.quantize_model(model, compute_device="cuda")
-diffsynth/core/quant/config.py-366-
-diffsynth/core/quant/config.py-367-    The passes run in `configs` order. Their matched layer sets must be pairwise
---
-diffsynth/core/quant/base.py-15-    def from_kwargs(cls, kwargs):
-diffsynth/core/quant/base.py-16-        accepted = {f.name for f in fields(cls) if f.init}
-diffsynth/core/quant/base.py-17-        unknown = set(kwargs) - accepted
-diffsynth/core/quant/base.py-18-        if unknown:
-diffsynth/core/quant/base.py-19-            raise ValueError(
-diffsynth/core/quant/base.py:20:                f"`backend_config_kwargs` {sorted(unknown)} are not accepted by `{cls.__name__}`. Accepted: {sorted(accepted) or '(none)'}."
-diffsynth/core/quant/base.py-21-            )
-diffsynth/core/quant/base.py-22-        return cls(**kwargs)
-diffsynth/core/quant/base.py-23-
-diffsynth/core/quant/base.py-24-
-diffsynth/core/quant/base.py-25-class QuantBackend(ABC):
---
-diffsynth/core/quant/backends/torchao.py-103-        if module.bias is not None:
-diffsynth/core/quant/backends/torchao.py-104-            linear.bias = torch.nn.Parameter(module.bias.data.to(dtype=compute_dtype, device=fp_weight.device), requires_grad=False)
-diffsynth/core/quant/backends/torchao.py-105-        return linear if model_device is None else linear.to(device=model_device)
-diffsynth/core/quant/backends/torchao.py-106-
-diffsynth/core/quant/backends/torchao.py-107-
-diffsynth/core/quant/backends/torchao.py:108:def _int8_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:109:    backend_config_kwargs.setdefault("version", 2)
-diffsynth/core/quant/backends/torchao.py:110:    return Int8WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-111-
-diffsynth/core/quant/backends/torchao.py-112-
-diffsynth/core/quant/backends/torchao.py:113:def _int4_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:114:    return Int4WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-115-
-diffsynth/core/quant/backends/torchao.py-116-
-diffsynth/core/quant/backends/torchao.py:117:def _fp8_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:118:    return Float8WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-119-
-diffsynth/core/quant/backends/torchao.py-120-
-diffsynth/core/quant/backends/torchao.py:121:def _int8_dynamic_activation_int8_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:122:    backend_config_kwargs.setdefault("version", 2)
-diffsynth/core/quant/backends/torchao.py:123:    return Int8DynamicActivationInt8WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-124-
-diffsynth/core/quant/backends/torchao.py-125-
-diffsynth/core/quant/backends/torchao.py:126:def _float8_dynamic_activation_float8_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:127:    return Float8DynamicActivationFloat8WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-128-
-diffsynth/core/quant/backends/torchao.py-129-
-diffsynth/core/quant/backends/torchao.py:130:def _float8_dynamic_activation_int4_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:131:    return Float8DynamicActivationInt4WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-132-
-diffsynth/core/quant/backends/torchao.py-133-
-diffsynth/core/quant/backends/torchao.py-134-def _mx_dynamic_activation_mx_weight(elem_dtype):
-diffsynth/core/quant/backends/torchao.py:135:    def factory(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py-136-        dtype = getattr(torch, elem_dtype, None)
-diffsynth/core/quant/backends/torchao.py-137-        if dtype is None:
-diffsynth/core/quant/backends/torchao.py-138-            raise ImportError(f"This torch build has no `torch.{elem_dtype}`, required by the MX config.")
-diffsynth/core/quant/backends/torchao.py-139-        kwargs = {"block_size": 32, "activation_dtype": dtype, "weight_dtype": dtype}
-diffsynth/core/quant/backends/torchao.py:140:        kwargs.update(backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-141-        return MXDynamicActivationMXWeightConfig(**kwargs)
-diffsynth/core/quant/backends/torchao.py-142-    return factory
-diffsynth/core/quant/backends/torchao.py-143-
-diffsynth/core/quant/backends/torchao.py-144-
-diffsynth/core/quant/backends/torchao.py:145:def _nvfp4_dynamic_activation_nvfp4_weight(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:146:    return NVFP4DynamicActivationNVFP4WeightConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-147-
-diffsynth/core/quant/backends/torchao.py-148-
-diffsynth/core/quant/backends/torchao.py:149:def _nvfp4_weight_only(backend_config_kwargs):
-diffsynth/core/quant/backends/torchao.py:150:    return NVFP4WeightOnlyConfig(**backend_config_kwargs)
-diffsynth/core/quant/backends/torchao.py-151-
-diffsynth/core/quant/backends/torchao.py-152-
-diffsynth/core/quant/backends/torchao.py-153-register_quant_method("torchao_int8_w8a16", "torchao", _int8_weight_only, label="8bit, int8, weight-only")
-diffsynth/core/quant/backends/torchao.py-154-register_quant_method("torchao_int4_w4a16", "torchao", _int4_weight_only, label="W4A16, int4 weight-only")
-diffsynth/core/quant/backends/torchao.py-155-register_quant_method("torchao_fp8_w8a16", "torchao", _fp8_weight_only, label="8bit, fp8, weight-only")
---
-diffsynth/configs/model_configs.py-632-    {
-diffsynth/configs/model_configs.py-633-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/MOSS-Image-Base/dit_6bit.safetensors")
-diffsynth/configs/model_configs.py-634-        "model_hash": "b895b1ad67dd7a9f225dc4ad7dcec3f2",
-diffsynth/configs/model_configs.py-635-        "model_name": "moss_image_dit",
-diffsynth/configs/model_configs.py-636-        "model_class": "diffsynth.models.moss_image_dit.MOSSImageDiT",
-diffsynth/configs/model_configs.py:637:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-638-    },
-diffsynth/configs/model_configs.py-639-    {
-diffsynth/configs/model_configs.py-640-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/MOSS-Image-SFT/dit_6bit.safetensors")
-diffsynth/configs/model_configs.py-641-        "model_hash": "6f2e6e215ce1ad45e42ef84632165fbd",
-diffsynth/configs/model_configs.py-642-        "model_name": "moss_image_dit",
-diffsynth/configs/model_configs.py-643-        "model_class": "diffsynth.models.moss_image_dit.MOSSImageDiT",
-diffsynth/configs/model_configs.py:644:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-645-    },
-diffsynth/configs/model_configs.py-646-    {
-diffsynth/configs/model_configs.py-647-        # Example: ModelConfig(model_id="DiffSynth-Studio/MOSS-Image-EntroPack", origin_file_pattern="models/text_encoder_6bit.safetensors")
-diffsynth/configs/model_configs.py-648-        "model_hash": "c857c646d678fc7f40fe8465524efeeb",
-diffsynth/configs/model_configs.py-649-        "model_name": "moss_image_text_encoder",
-diffsynth/configs/model_configs.py-650-        "model_class": "diffsynth.models.moss_image_text_encoder.MOSSImageTextEncoder",
-diffsynth/configs/model_configs.py:651:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 6.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-652-    },
-diffsynth/configs/model_configs.py-653-]
-diffsynth/configs/model_configs.py-654-
-diffsynth/configs/model_configs.py-655-z_image_series = [
-diffsynth/configs/model_configs.py-656-    {
---
-diffsynth/configs/model_configs.py-955-        "model_hash": "57343d320cac0bbba58a488b8ebe7187",
-diffsynth/configs/model_configs.py-956-        "model_name": "ltx2_dit",
-diffsynth/configs/model_configs.py-957-        "model_class": "diffsynth.models.ltx2_dit.LTXModel",
-diffsynth/configs/model_configs.py-958-        "extra_kwargs": {"caption_channels": None, "apply_gated_attention": True, "cross_attention_adaln": True, "ff_bias": False, "use_keyframes_abs_pos_embedding": True, "use_tokenwise_av_ca_scale_shift": True},
-diffsynth/configs/model_configs.py-959-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx2_dit.LTXModelStateDictConverter",
-diffsynth/configs/model_configs.py:960:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["timestep_embedder.linear_1", "timestep_embedder.linear_2", "adaln_single.linear", "audio_adaln_single.linear", "prompt_adaln_single.linear", "audio_prompt_adaln_single.linear", "av_ca_a2v_gate_adaln_single.linear", "av_ca_audio_scale_shift_adaln_single.linear", "av_ca_v2a_gate_adaln_single.linear", "av_ca_video_scale_shift_adaln_single.linear", "patchify_proj", "audio_patchify_proj", "proj_out", "audio_proj_out", "to_gate_logits"]},
-diffsynth/configs/model_configs.py-961-    },
-diffsynth/configs/model_configs.py-962-    {
-diffsynth/configs/model_configs.py-963-        # Example: ModelConfig(model_id="DiffSynth-Studio/LTX-2.5-Repackage", origin_file_pattern="text_encoder_post_modules.safetensors")
-diffsynth/configs/model_configs.py-964-        "model_hash": "8f3c146ff3d584392236c5b29d26146c",
-diffsynth/configs/model_configs.py-965-        "model_name": "ltx2_text_encoder_post_modules",
---
-diffsynth/configs/model_configs.py-976-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors")
-diffsynth/configs/model_configs.py-977-        "model_hash": "4743ded7a5725b6589bccdb62512723b",
-diffsynth/configs/model_configs.py-978-        "model_name": "ltx2_text_encoder",
-diffsynth/configs/model_configs.py-979-        "model_class": "diffsynth.models.ltx25_text_encoder.LTX25TextEncoder",
-diffsynth/configs/model_configs.py-980-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ltx25_text_encoder.LTX25TextEncoderStateDictConverter",
-diffsynth/configs/model_configs.py:981:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["lm_head", "embedding_projection", "patch_dense"]},
-diffsynth/configs/model_configs.py-982-    },
-diffsynth/configs/model_configs.py-983-    {
-diffsynth/configs/model_configs.py-984-        # Example: ModelConfig(model_id="Lightricks/LTX-2.5", origin_file_pattern="vae/ltx-2.5-video-vae-bf16.safetensors")
-diffsynth/configs/model_configs.py-985-        "model_hash": "e19205490f01801d0a7b6d3aba61e26e",
-diffsynth/configs/model_configs.py-986-        "model_name": "ltx2_video_vae_encoder",
---
-diffsynth/configs/model_configs.py-1493-        # The same file also serves as `unconditional_transformer/diffusion_pytorch_model.safetensors`.
-diffsynth/configs/model_configs.py-1494-        "model_hash": "61962d4376a8957f96d807047bc6f780",
-diffsynth/configs/model_configs.py-1495-        "model_name": "ideogram4_dit",
-diffsynth/configs/model_configs.py-1496-        "model_class": "diffsynth.models.ideogram4_dit.Ideogram4DiT",
-diffsynth/configs/model_configs.py-1497-        # bnb's own 4bit layout, written without double quantization.
-diffsynth/configs/model_configs.py:1498:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}},
-diffsynth/configs/model_configs.py-1499-        "extra_kwargs": {"config": {"emb_dim": 4608, "num_layers": 34, "num_heads": 18, "intermediate_size": 12288, "adanln_dim": 512, "in_channels": 128, "llm_features_dim": 53248, "rope_theta": 5000000, "mrope_section": [24, 20, 20], "norm_eps": 1e-05}},
-diffsynth/configs/model_configs.py-1500-    },
-diffsynth/configs/model_configs.py-1501-    {
-diffsynth/configs/model_configs.py-1502-        # Example: ModelConfig(model_id="ideogram-ai/ideogram-4-nf4", origin_file_pattern="text_encoder/model.safetensors")
-diffsynth/configs/model_configs.py-1503-        "model_hash": "c14b8f1328a87ffdba145431277d133a",
-diffsynth/configs/model_configs.py-1504-        "model_name": "ideogram4_text_encoder",
-diffsynth/configs/model_configs.py-1505-        "model_class": "diffsynth.models.ideogram4_text_encoder.Ideogram4TextEncoder",
-diffsynth/configs/model_configs.py-1506-        "state_dict_converter": "diffsynth.utils.state_dict_converters.ideogram4_text_encoder.Ideogram4TextEncoderStateDictConverter",
-diffsynth/configs/model_configs.py:1507:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}},
-diffsynth/configs/model_configs.py-1508-    },
-diffsynth/configs/model_configs.py-1509-    {
-diffsynth/configs/model_configs.py-1510-        # Example: ModelConfig(model_id="DiffSynth-Studio/ideogram-4-bf16-repackage", origin_file_pattern="transformer/diffusion_pytorch_model.safetensors")
-diffsynth/configs/model_configs.py-1511-        "model_hash": "291b300b11c8c8e11978bd85a9c5f80c",
-diffsynth/configs/model_configs.py-1512-        "model_name": "ideogram4_dit",
---
-diffsynth/configs/model_configs.py-1538-    {
-diffsynth/configs/model_configs.py-1539-        # Example: ModelConfig(model_id="ideogram-ai/Ideogram-4.6-dev-nf4", origin_file_pattern="transformer/diffusion_pytorch_model*.safetensors")
-diffsynth/configs/model_configs.py-1540-        "model_hash": "cdc93d7b32885177ad7ad953964f63bd",
-diffsynth/configs/model_configs.py-1541-        "model_name": "ideogram4_6_dit",
-diffsynth/configs/model_configs.py-1542-        "model_class": "diffsynth.models.ideogram4_6_dit.Ideogram4_6DiT",
-diffsynth/configs/model_configs.py:1543:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "backend_config_kwargs": {"compress_statistics": False}, "target_modules": ["attention.qkv", "attention.o", "feed_forward.w1", "feed_forward.w2", "feed_forward.w3", "input_proj", "ref_latent_proj", "llm_cond_proj", "adaln_proj", "t_embedding.mlp_in", "t_embedding.mlp_out", "final_layer.linear", "final_layer.adaln_modulation"]},
-diffsynth/configs/model_configs.py-1544-        "extra_kwargs": {"config": {"emb_dim": 4608, "num_layers": 34, "num_heads": 18, "intermediate_size": 12288, "adanln_dim": 512, "in_channels": 128, "ref_in_channels": 512, "llm_features_dim": 53248, "rope_theta": 5000000, "mrope_section": [24, 20, 20], "norm_eps": 1e-05}, "fused_attention": True},
-diffsynth/configs/model_configs.py-1545-    },
-diffsynth/configs/model_configs.py-1546-]
-diffsynth/configs/model_configs.py-1547-
-diffsynth/configs/model_configs.py-1548-krea2_series = [
---
-diffsynth/configs/model_configs.py-1612-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-text-encoder-nf4.safetensors")
-diffsynth/configs/model_configs.py-1613-        "model_hash": "297933c3a2b0fc4d4dfee30e34c566b8",
-diffsynth/configs/model_configs.py-1614-        "model_name": "minimax_h3_text_encoder",
-diffsynth/configs/model_configs.py-1615-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
-diffsynth/configs/model_configs.py-1616-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_text_encoder.MiniMaxH3TextEncoderStateDictConverter",
-diffsynth/configs/model_configs.py:1617:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["qkv", "proj", "linear_fc1", "linear_fc2"]},
-diffsynth/configs/model_configs.py-1618-    },
-diffsynth/configs/model_configs.py-1619-    {
-diffsynth/configs/model_configs.py-1620-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors")
-diffsynth/configs/model_configs.py-1621-        "model_hash": "d6473c909b72b73afc4fa00c273d1da2",
-diffsynth/configs/model_configs.py-1622-        "model_name": "minimax_h3_text_encoder",
-diffsynth/configs/model_configs.py-1623-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
-diffsynth/configs/model_configs.py-1624-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_text_encoder.MiniMaxH3TextEncoderComfyOrgStateDictConverter",
-diffsynth/configs/model_configs.py:1625:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["qkv", "proj", "linear_fc1", "linear_fc2"]},
-diffsynth/configs/model_configs.py-1626-    },
-diffsynth/configs/model_configs.py-1627-    {
-diffsynth/configs/model_configs.py-1628-        # Example: ModelConfig(model_id="DiffSynth-Studio/EntroPackPreQuants", origin_file_pattern="models/MiniMax-H3/text_encoder_4bpp.safetensors")
-diffsynth/configs/model_configs.py-1629-        "model_hash": "8c6f5ccfe9ffe861675ca0da95bb9295",
-diffsynth/configs/model_configs.py-1630-        "model_name": "minimax_h3_text_encoder",
-diffsynth/configs/model_configs.py-1631-        "model_class": "diffsynth.models.minimax_h3_text_encoder.MiniMaxH3TextEncoder",
-diffsynth/configs/model_configs.py:1632:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-1633-    },
-diffsynth/configs/model_configs.py-1634-    {
-diffsynth/configs/model_configs.py-1635-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3", origin_file_pattern="FL2VA/transformer/model*.safetensors")
-diffsynth/configs/model_configs.py-1636-        "model_hash": "db0197b6919425a5c7102c54e73affc1",
-diffsynth/configs/model_configs.py-1637-        "model_name": "minimax_h3_dit",
---
-diffsynth/configs/model_configs.py-1640-    {
-diffsynth/configs/model_configs.py-1641-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_int8_convrot.safetensors")
-diffsynth/configs/model_configs.py-1642-        "model_hash": "fb6c399412920c6b817d5c1f43ec62cd",
-diffsynth/configs/model_configs.py-1643-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1644-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfy",
-diffsynth/configs/model_configs.py:1645:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "time_embedder.proj_in", "time_embedder.proj_out", "final_layer.adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1646-    },
-diffsynth/configs/model_configs.py-1647-    {
-diffsynth/configs/model_configs.py-1648-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors")
-diffsynth/configs/model_configs.py-1649-        "model_hash": "ac9fdcd56900c9a1a5ef21eaacf6cb76",
-diffsynth/configs/model_configs.py-1650-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1651-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
-diffsynth/configs/model_configs.py:1652:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1653-    },
-diffsynth/configs/model_configs.py-1654-    {
-diffsynth/configs/model_configs.py-1655-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors")
-diffsynth/configs/model_configs.py-1656-        "model_hash": "7e410be9acd325ef8db3b8bed3d814cd",
-diffsynth/configs/model_configs.py-1657-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1658-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
-diffsynth/configs/model_configs.py:1659:        "quant_config": {"method": "comfy_kitchen_fp8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1660-    },
-diffsynth/configs/model_configs.py-1661-    {
-diffsynth/configs/model_configs.py-1662-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3", origin_file_pattern="diffusion_models/minimax_h3_fl2va_pruned_bf16.safetensors")
-diffsynth/configs/model_configs.py-1663-        "model_hash": "b4e0df87da0c079979ae857edbcef49f",
-diffsynth/configs/model_configs.py-1664-        "model_name": "minimax_h3_dit",
---
-diffsynth/configs/model_configs.py-1667-    {
-diffsynth/configs/model_configs.py-1668-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-fl2va-nf4.safetensors")
-diffsynth/configs/model_configs.py-1669-        "model_hash": "4b27efacefbc4d8670e0d7b876699648",
-diffsynth/configs/model_configs.py-1670-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1671-        "model_class": "diffsynth.models.minimax_h3_dit.MiniMaxH3DiT",
-diffsynth/configs/model_configs.py:1672:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out"]},
-diffsynth/configs/model_configs.py-1673-    },
-diffsynth/configs/model_configs.py-1674-    {
-diffsynth/configs/model_configs.py-1675-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-ref2va-nf4.safetensors")
-diffsynth/configs/model_configs.py-1676-        "model_hash": "ae44c4b18f5eea35d533bf9ca7b529ae",
-diffsynth/configs/model_configs.py-1677-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1678-        "model_class": "diffsynth.models.minimax_h3_dit.MiniMaxH3DiT",
-diffsynth/configs/model_configs.py:1679:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out"]},
-diffsynth/configs/model_configs.py-1680-    },
-diffsynth/configs/model_configs.py-1681-    {
-diffsynth/configs/model_configs.py-1682-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-fl2va-pruned-nf4.safetensors")
-diffsynth/configs/model_configs.py-1683-        "model_hash": "9b8f1cbc6fb5fcd2e2c02b6691480427",
-diffsynth/configs/model_configs.py-1684-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1685-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
-diffsynth/configs/model_configs.py:1686:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out", "adaln_proj.linear"]},
-diffsynth/configs/model_configs.py-1687-    },
-diffsynth/configs/model_configs.py-1688-    {
-diffsynth/configs/model_configs.py-1689-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="minimax-h3-ref2va-pruned-nf4.safetensors")
-diffsynth/configs/model_configs.py-1690-        "model_hash": "072bd13242d6d67df79a154e7c4274b3",
-diffsynth/configs/model_configs.py-1691-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1692-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
-diffsynth/configs/model_configs.py:1693:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["time_embedder.proj_in", "time_embedder.proj_out", "video_patch_proj", "audio_patch_proj", "condition_proj", "final_layer.video_out", "final_layer.audio_out", "adaln_proj.linear"]},
-diffsynth/configs/model_configs.py-1694-    },
-diffsynth/configs/model_configs.py-1695-    {
-diffsynth/configs/model_configs.py-1696-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3-FL2VA", origin_file_pattern="video_vae/source/model.safetensors")
-diffsynth/configs/model_configs.py-1697-        "model_hash": "24b80900992e2024fab17c991c57da23",
-diffsynth/configs/model_configs.py-1698-        "model_name": "minimax_h3_video_vae",
---
-diffsynth/configs/model_configs.py-1702-    {
-diffsynth/configs/model_configs.py-1703-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="video_vae_nf4.safetensors")
-diffsynth/configs/model_configs.py-1704-        "model_hash": "204819338f4fa12936684eeda37fdf71",
-diffsynth/configs/model_configs.py-1705-        "model_name": "minimax_h3_video_vae",
-diffsynth/configs/model_configs.py-1706-        "model_class": "diffsynth.models.minimax_h3_video_vae.MiniMaxH3VideoVAE",
-diffsynth/configs/model_configs.py:1707:        "quant_config": {"method": "bitsandbytes_nf4", "load_prequantized": True, "exclude_modules": ["decoder.x_embedder"]},
-diffsynth/configs/model_configs.py-1708-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_video_vae.MiniMaxH3VideoVAEStateDictConverter",
-diffsynth/configs/model_configs.py-1709-    },
-diffsynth/configs/model_configs.py-1710-    {
-diffsynth/configs/model_configs.py-1711-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-NF4", origin_file_pattern="audio_vae_nf4.safetensors")
-diffsynth/configs/model_configs.py-1712-        "model_hash": "925ae768f8f4a9daa902b789de2ad2dc",
---
-diffsynth/configs/model_configs.py-1734-    {
-diffsynth/configs/model_configs.py-1735-        # Example: ModelConfig(model_id="WarmBloodAban/Minimax-h3_Singularity", origin_file_pattern="Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors")
-diffsynth/configs/model_configs.py-1736-        "model_hash": "c00577940e5a11f0fb5a0a754ac6003d",
-diffsynth/configs/model_configs.py-1737-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1738-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfyPruned",
-diffsynth/configs/model_configs.py:1739:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1740-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_dit.MiniMaxH3DiTSingularityStateDictConverter",
-diffsynth/configs/model_configs.py-1741-    },
-diffsynth/configs/model_configs.py-1742-    {
-diffsynth/configs/model_configs.py-1743-        # Example: ModelConfig(model_id="WarmBloodAban/Minimax-h3_Singularity", origin_file_pattern="Minimax-h3_Singularity_ref2va_v1.3_int8.safetensors")
-diffsynth/configs/model_configs.py-1744-        "model_hash": "dea0301a17c3e68100ecc6cf9f52e2e5",
-diffsynth/configs/model_configs.py-1745-        "model_name": "minimax_h3_dit",
-diffsynth/configs/model_configs.py-1746-        "model_class": "diffsynth.models.minimax_h3_dit_comfy.MiniMaxH3DiTComfy",
-diffsynth/configs/model_configs.py:1747:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "audio_patch_proj", "condition_proj", "time_embedder.proj_in", "time_embedder.proj_out", "final_layer.adaln_proj.linear", "final_layer.video_out", "final_layer.audio_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1748-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_dit.MiniMaxH3DiTSingularityStateDictConverter",
-diffsynth/configs/model_configs.py-1749-    },
-diffsynth/configs/model_configs.py-1750-    {
-diffsynth/configs/model_configs.py-1751-        # Example: ModelConfig(model_id="OpenVDN/vdn-minimax-h3", origin_file_pattern="stage-dmd-step-250/linear_branch/model.safetensors")
-diffsynth/configs/model_configs.py-1752-        "model_hash": "6b8d2b6ae09fc45cbe3e5a9a57e4512a",
---
-diffsynth/configs/model_configs.py-1835-    {
-diffsynth/configs/model_configs.py-1836-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-Image-EntroPack", origin_file_pattern="models/dit_7bit.safetensors")
-diffsynth/configs/model_configs.py-1837-        "model_hash": "9a07491167182716eccb303ded353b22",
-diffsynth/configs/model_configs.py-1838-        "model_name": "minimax_h3_image_dit",
-diffsynth/configs/model_configs.py-1839-        "model_class": "diffsynth.models.minimax_h3_image_dit.MiniMaxH3ImageDiTPruned",
-diffsynth/configs/model_configs.py:1840:        "quant_config": {"load_prequantized": True, "configs": [{"method": "entropack_lossy_quant", "backend_config_kwargs": {"target_bpp": 6.937816964285715, "row_rdo_iterations": 2, "row_rdo_candidates": 20}, "exclude_modules": ["video_patch_proj", "condition_proj", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]}, {"method": "entropack_lossy_quant", "backend_config_kwargs": {"target_bpp": 8.5, "row_rdo_iterations": 2, "row_rdo_candidates": 20}, "target_modules": ["video_patch_proj", "condition_proj", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]}]},
-diffsynth/configs/model_configs.py-1841-    },
-diffsynth/configs/model_configs.py-1842-    {
-diffsynth/configs/model_configs.py-1843-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3-Image", origin_file_pattern="diffusion_models/minimax_h3_image_pruned_bf16.safetensors")
-diffsynth/configs/model_configs.py-1844-        "model_hash": "c8d712f7ceeac803a52fd2a0c5900356",
-diffsynth/configs/model_configs.py-1845-        "model_name": "minimax_h3_image_dit",
---
-diffsynth/configs/model_configs.py-1849-    {
-diffsynth/configs/model_configs.py-1850-        # Example: ModelConfig(model_id="Comfy-Org/MiniMax-H3-Image", origin_file_pattern="diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors")
-diffsynth/configs/model_configs.py-1851-        "model_hash": "f4559d2cb6a7ca48162d36736555ea22",
-diffsynth/configs/model_configs.py-1852-        "model_name": "minimax_h3_image_dit",
-diffsynth/configs/model_configs.py-1853-        "model_class": "diffsynth.models.minimax_h3_image_dit_comfy.MiniMaxH3ImageDiTComfyPruned",
-diffsynth/configs/model_configs.py:1854:        "quant_config": {"method": "comfy_kitchen_int8_w8a8", "load_prequantized": True, "exclude_modules": ["video_patch_proj", "condition_proj", "adaln_proj.linear", "final_layer.video_out", "token_refiner.blocks.0.attn.qkv_proj", "token_refiner.blocks.0.attn.out_proj", "token_refiner.blocks.0.mlp.fc1", "token_refiner.blocks.0.mlp.fc2", "token_refiner.blocks.1.attn.qkv_proj", "token_refiner.blocks.1.attn.out_proj", "token_refiner.blocks.1.mlp.fc1", "token_refiner.blocks.1.mlp.fc2"]},
-diffsynth/configs/model_configs.py-1855-        "state_dict_converter": "diffsynth.utils.state_dict_converters.minimax_h3_image_dit.MiniMaxH3ImageDiTComfyStateDictConverter",
-diffsynth/configs/model_configs.py-1856-    },
-diffsynth/configs/model_configs.py-1857-    {
-diffsynth/configs/model_configs.py-1858-        # Example: ModelConfig(model_id="MiniMax/MiniMax-H3-Image", origin_file_pattern="pdd_fused_heads.safetensors")
-diffsynth/configs/model_configs.py-1859-        "model_hash": "af836167abebf4a4701ab436f291a972",
---
-diffsynth/configs/model_configs.py-1870-    {
-diffsynth/configs/model_configs.py-1871-        # Example: ModelConfig(model_id="DiffSynth-Studio/MiniMax-H3-Image-EntroPack", origin_file_pattern="models/vae_int8.safetensors")
-diffsynth/configs/model_configs.py-1872-        "model_hash": "14b7df9252600e262f14869446c77dfb",
-diffsynth/configs/model_configs.py-1873-        "model_name": "minimax_h3_image_vae",
-diffsynth/configs/model_configs.py-1874-        "model_class": "diffsynth.models.minimax_h3_image_vae.MiniMaxH3ImageVAE",
-diffsynth/configs/model_configs.py:1875:        "quant_config": {"method": "entropack_lossy_quant_int8_raw", "load_prequantized": True, "backend_config_kwargs": {"use_convrot": True, "convrot_groupsize": 256}},
-diffsynth/configs/model_configs.py-1876-    },
-diffsynth/configs/model_configs.py-1877-]
-diffsynth/configs/model_configs.py-1878-
-diffsynth/configs/model_configs.py-1879-sensenova_u1_series = [
-diffsynth/configs/model_configs.py-1880-    {
---
-diffsynth/configs/model_configs.py-1963-        # Example: ModelConfig(model_id="DiffSynth-Studio/flux-3-image-klein-entropack", origin_file_pattern="models/dit_4bit.safetensors")
-diffsynth/configs/model_configs.py-1964-        "model_hash": "3899702d86c8f8249bdb1535359c424b",
-diffsynth/configs/model_configs.py-1965-        "model_name": "flux3_dit",
-diffsynth/configs/model_configs.py-1966-        "model_class": "diffsynth.models.flux3_dit.Flux3DiT",
-diffsynth/configs/model_configs.py-1967-        "extra_kwargs": {"flow_map": True},
-diffsynth/configs/model_configs.py:1968:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-1969-    },
-diffsynth/configs/model_configs.py-1970-    {
-diffsynth/configs/model_configs.py-1971-        # Example: ModelConfig(model_id="DiffSynth-Studio/flux-3-image-klein-entropack", origin_file_pattern="models/text_encoder_4bit.safetensors")
-diffsynth/configs/model_configs.py-1972-        "model_hash": "05233849ee3764c2665a2165b5d4adff",
-diffsynth/configs/model_configs.py-1973-        "model_name": "krea2_text_encoder",
-diffsynth/configs/model_configs.py-1974-        "model_class": "diffsynth.models.krea2_text_encoder.Krea2TextEncoder",
-diffsynth/configs/model_configs.py:1975:        "quant_config": {"method": "entropack_lossy_quant", "load_prequantized": True, "backend_config_kwargs": {"target_bpp": 4.0, "row_rdo_iterations": 2, "row_rdo_candidates": 20}},
-diffsynth/configs/model_configs.py-1976-    },
-diffsynth/configs/model_configs.py-1977-]
-diffsynth/configs/model_configs.py-1978-
-diffsynth/configs/model_configs.py-1979-fibo_series = [
-diffsynth/configs/model_configs.py-1980-    {
---
-diffsynth/configs/model_configs.py-2053-    {
-diffsynth/configs/model_configs.py-2054-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="avatar-mini/backbone/quantized/model-*.safetensors")
-diffsynth/configs/model_configs.py-2055-        "model_hash": "546174e7cf29b5d23b0b4823c7746037",
-diffsynth/configs/model_configs.py-2056-        "model_name": "vidu_s3_dit",
-diffsynth/configs/model_configs.py-2057-        "model_class": "diffsynth.models.vidu_s3_dit.ViduS3AvatarDiT",
-diffsynth/configs/model_configs.py:2058:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
-diffsynth/configs/model_configs.py-2059-    },
-diffsynth/configs/model_configs.py-2060-    {
-diffsynth/configs/model_configs.py-2061-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="editing-mini/backbone/quantized/model-*.safetensors")
-diffsynth/configs/model_configs.py-2062-        "model_hash": "f519985400a4dc1c97431d9a0709bbba",
-diffsynth/configs/model_configs.py-2063-        "model_name": "vidu_s3_dit",
-diffsynth/configs/model_configs.py-2064-        "model_class": "diffsynth.models.vidu_s3_dit.ViduS3EditingDiT",
-diffsynth/configs/model_configs.py:2065:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
-diffsynth/configs/model_configs.py-2066-    },
-diffsynth/configs/model_configs.py-2067-    {
-diffsynth/configs/model_configs.py-2068-        # Example: ModelConfig(model_id="DiffSynth-Studio/Vidu-S3-Repackage", origin_file_pattern="avatar-pro/bf16/model-*.safetensors")
-diffsynth/configs/model_configs.py-2069-        "model_hash": "55358f6b69e253d3f0e82e03daab23bb",
-diffsynth/configs/model_configs.py-2070-        "model_name": "vidu_s3_moe_dit",
---
-diffsynth/configs/model_configs.py-2095-    {
-diffsynth/configs/model_configs.py-2096-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="refiner/avatar/quantized/model-*.safetensors")
-diffsynth/configs/model_configs.py-2097-        "model_hash": "76a28fceeeec3252059f19de8889e836",
-diffsynth/configs/model_configs.py-2098-        "model_name": "vidu_s3_refiner",
-diffsynth/configs/model_configs.py-2099-        "model_class": "diffsynth.models.vidu_s3_refiner.ViduS3Refiner",
-diffsynth/configs/model_configs.py:2100:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
-diffsynth/configs/model_configs.py-2101-    },
-diffsynth/configs/model_configs.py-2102-    {
-diffsynth/configs/model_configs.py-2103-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="refiner/editing/quantized/model-*.safetensors")
-diffsynth/configs/model_configs.py-2104-        "model_hash": "1bc305b9988292f55e418166c94ab95b",
-diffsynth/configs/model_configs.py-2105-        "model_name": "vidu_s3_refiner",
-diffsynth/configs/model_configs.py-2106-        "model_class": "diffsynth.models.vidu_s3_refiner.ViduS3Refiner",
-diffsynth/configs/model_configs.py-2107-        "extra_kwargs": {"task": "editing", "dac_channels": 0, "rope_interpolate_factor": 1.0},
-diffsynth/configs/model_configs.py:2108:        "quant_config": {"load_prequantized": True, "configs": [{"method": "vidu_w8a8_int8", "target_modules": ["linear_fc1"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 128}}, {"method": "vidu_w8a8_int8", "target_modules": ["linear_fc2", "x_qkv", "x_proj", "a_qkv", "a_proj"], "exclude_modules": ["c_mlp"], "backend_config_kwargs": {"group_size": 64}}]},
-diffsynth/configs/model_configs.py-2109-    },
-diffsynth/configs/model_configs.py-2110-    {
-diffsynth/configs/model_configs.py-2111-        # Example: ModelConfig(model_id="GensPI/Vidu-S3", origin_file_pattern="avatar-mini/backbone/bf16/model-*.safetensors")
-diffsynth/configs/model_configs.py-2112-        "model_hash": "53049d5a6dd578fb85a0baee504d92ba",
-diffsynth/configs/model_configs.py-2113-        "model_name": "vidu_s3_dit",
+[Reading 1000 new lines from line 3000 (total: 163163 lines, 159163 remaining)]
 
-✅ Process 61350 has finished execution
+
+model.safetensors:   2%|▏         | 20.3M/988M [00:51<17:57, 898kB/s][A
+
+
+
+campplus.onnx:  99%|█████████▉| 28.1M/28.3M [00:50<00:00, 1.60MB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 210M/1.33G [00:48<06:32, 2.85MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.2M/1.33G [00:49<17:30, 1.24MB/s][A[A
+
+model.safetensors:   2%|▏         | 20.4M/988M [00:51<17:33, 919kB/s][A
+
+
+
+                                                                   [A[A[A
+Downloading:  58%|█████▊    | 11/19 [00:53<01:40, 12.54s/file]
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.4M/1.33G [00:49<17:21, 1.25MB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 211M/1.33G [00:48<06:08, 3.04MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 20.5M/988M [00:51<16:22, 985kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 211M/1.33G [00:48<05:39, 3.29MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.5M/1.33G [00:49<16:55, 1.28MB/s][A[A
+
+model.safetensors:   2%|▏         | 20.6M/988M [00:52<15:37, 1.03MB/s][A
+
+
+
+hift.pt:   0%|          | 0.00/83.2M [00:00<?, ?B/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 211M/1.33G [00:48<06:08, 3.04MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.7M/1.33G [00:49<18:27, 1.17MB/s][A[A
+
+
+
+hift.pt:   0%|          | 163k/83.2M [00:00<00:51, 1.60MB/s][A[A[A
+
+model.safetensors:   2%|▏         | 20.8M/988M [00:52<16:20, 986kB/s] [A
+
+
+
+
+flow.pt:  16%|█▌        | 212M/1.33G [00:49<06:30, 2.86MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.8M/1.33G [00:49<20:19, 1.07MB/s][A[A
+
+
+
+hift.pt:   0%|          | 326k/83.2M [00:00<01:04, 1.29MB/s][A[A[A
+
+model.safetensors:   2%|▏         | 20.9M/988M [00:52<18:23, 876kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 212M/1.33G [00:49<08:43, 2.13MB/s][A[A[A[A
+
+
+
+hift.pt:   1%|          | 474k/83.2M [00:00<01:26, 961kB/s] [A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 26.9M/1.33G [00:50<27:59, 773kB/s] [A[A
+
+model.safetensors:   2%|▏         | 21.0M/988M [00:52<22:27, 718kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 212M/1.33G [00:49<09:14, 2.01MB/s][A[A[A[A
+
+
+
+hift.pt:   1%|          | 621k/83.2M [00:00<01:17, 1.07MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.0M/1.33G [00:50<27:16, 794kB/s][A[A
+
+model.safetensors:   2%|▏         | 21.1M/988M [00:52<20:51, 773kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 212M/1.33G [00:49<09:17, 2.00MB/s][A[A[A[A
+
+
+
+hift.pt:   1%|          | 752k/83.2M [00:00<01:13, 1.12MB/s][A[A[A
+
+model.safetensors:   2%|▏         | 21.2M/988M [00:52<20:31, 785kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.1M/1.33G [00:50<27:10, 797kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 213M/1.33G [00:49<09:18, 2.00MB/s][A[A[A[A
+
+
+
+hift.pt:   1%|          | 916k/83.2M [00:00<01:11, 1.15MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.2M/1.33G [00:50<26:58, 803kB/s][A[A
+
+model.safetensors:   2%|▏         | 21.3M/988M [00:52<21:06, 764kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 213M/1.33G [00:49<09:19, 2.00MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 21.3M/988M [00:52<20:52, 772kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.3M/1.33G [00:50<26:50, 807kB/s][A[A
+
+
+
+hift.pt:   1%|▏         | 1.05M/83.2M [00:00<01:16, 1.07MB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 213M/1.33G [00:49<08:38, 2.15MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.4M/1.33G [00:50<26:03, 831kB/s][A[A
+
+model.safetensors:   2%|▏         | 21.4M/988M [00:53<20:33, 783kB/s][A
+
+
+
+hift.pt:   1%|▏         | 1.16M/83.2M [00:01<01:19, 1.03MB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 213M/1.33G [00:50<08:34, 2.17MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 21.5M/988M [00:53<20:43, 778kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.5M/1.33G [00:50<27:15, 794kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 214M/1.33G [00:50<09:24, 1.98MB/s][A[A[A[A
+
+
+
+hift.pt:   2%|▏         | 1.28M/83.2M [00:01<01:29, 917kB/s] [A[A[A
+
+model.safetensors:   2%|▏         | 21.6M/988M [00:53<20:26, 788kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.6M/1.33G [00:50<27:01, 801kB/s][A[A
+
+
+
+hift.pt:   2%|▏         | 1.39M/83.2M [00:01<01:24, 965kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 214M/1.33G [00:50<08:51, 2.10MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 21.7M/988M [00:53<18:44, 860kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.7M/1.33G [00:50<25:49, 838kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 214M/1.33G [00:50<08:12, 2.26MB/s][A[A[A[A
+
+
+
+hift.pt:   2%|▏         | 1.51M/83.2M [00:01<01:25, 951kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 21.8M/988M [00:53<18:49, 855kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.8M/1.33G [00:51<26:47, 808kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 214M/1.33G [00:50<07:43, 2.40MB/s][A[A[A[A
+
+
+
+hift.pt:   2%|▏         | 1.60M/83.2M [00:01<01:33, 870kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 21.9M/988M [00:53<19:32, 824kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 27.9M/1.33G [00:51<25:26, 851kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 215M/1.33G [00:50<07:01, 2.65MB/s][A[A[A[A
+
+
+
+hift.pt:   2%|▏         | 1.70M/83.2M [00:01<01:36, 848kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 22.0M/988M [00:53<18:10, 886kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.0M/1.33G [00:51<24:29, 883kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▌        | 215M/1.33G [00:50<06:43, 2.76MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 22.1M/988M [00:53<17:54, 899kB/s][A
+
+
+
+hift.pt:   2%|▏         | 1.80M/83.2M [00:01<01:40, 806kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▌        | 215M/1.33G [00:50<06:37, 2.80MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.1M/1.33G [00:51<25:37, 844kB/s][A[A
+
+model.safetensors:   2%|▏         | 22.2M/988M [00:54<18:13, 883kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 216M/1.33G [00:50<06:32, 2.83MB/s][A[A[A[A
+
+
+
+hift.pt:   2%|▏         | 1.88M/83.2M [00:01<01:46, 760kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.2M/1.33G [00:51<25:54, 835kB/s][A[A
+
+model.safetensors:   2%|▏         | 22.3M/988M [00:54<18:44, 859kB/s][A
+
+
+
+
+flow.pt:  16%|█▌        | 216M/1.33G [00:51<07:46, 2.39MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.3M/1.33G [00:51<33:36, 644kB/s][A[A
+
+
+
+hift.pt:   2%|▏         | 1.96M/83.2M [00:02<02:21, 574kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▋        | 216M/1.33G [00:51<10:15, 1.81MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 22.4M/988M [00:54<28:22, 567kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.4M/1.33G [00:51<37:41, 574kB/s][A[A
+
+
+
+hift.pt:   2%|▏         | 2.03M/83.2M [00:02<02:55, 462kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▋        | 216M/1.33G [00:51<10:44, 1.73MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 22.5M/988M [00:54<29:09, 552kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.4M/1.33G [00:52<45:15, 478kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:51<12:56, 1.43MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.10M/83.2M [00:02<03:40, 367kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 22.6M/988M [00:54<34:15, 470kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.5M/1.33G [00:52<53:25, 405kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:51<15:14, 1.22MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.15M/83.2M [00:03<04:28, 302kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:51<14:47, 1.25MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.5M/1.33G [00:52<57:54, 374kB/s][A[A
+
+model.safetensors:   2%|▏         | 22.6M/988M [00:55<42:33, 378kB/s][A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:52<13:39, 1.36MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.19M/83.2M [00:03<04:13, 320kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 22.7M/988M [00:55<38:37, 417kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.6M/1.33G [00:52<53:23, 405kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:52<13:19, 1.39MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 22.8M/988M [00:55<37:36, 428kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.7M/1.33G [00:52<51:27, 420kB/s][A[A
+
+
+
+hift.pt:   3%|▎         | 2.24M/83.2M [00:03<04:21, 310kB/s][A[A[A
+
+
+
+
+flow.pt:  16%|█▋        | 217M/1.33G [00:52<12:19, 1.50MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 22.8M/988M [00:55<36:38, 439kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.7M/1.33G [00:53<54:21, 398kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 218M/1.33G [00:52<13:04, 1.42MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.29M/83.2M [00:03<04:41, 288kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 22.9M/988M [00:55<42:17, 380kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.8M/1.33G [00:53<59:52, 361kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 218M/1.33G [00:52<15:13, 1.22MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.34M/83.2M [00:03<04:39, 289kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 22.9M/988M [00:55<41:52, 384kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.8M/1.33G [00:53<53:28, 404kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 218M/1.33G [00:52<14:13, 1.30MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.39M/83.2M [00:03<04:18, 313kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 23.0M/988M [00:55<39:37, 406kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 28.9M/1.33G [00:53<50:05, 432kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 218M/1.33G [00:52<12:55, 1.43MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.44M/83.2M [00:03<03:59, 338kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 23.1M/988M [00:55<32:15, 499kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.0M/1.33G [00:53<40:01, 540kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 219M/1.33G [00:52<09:23, 1.97MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.54M/83.2M [00:04<02:48, 478kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 23.2M/988M [00:56<24:41, 651kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.1M/1.33G [00:53<32:13, 671kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 219M/1.33G [00:53<07:25, 2.49MB/s][A[A[A[A
+
+
+
+hift.pt:   3%|▎         | 2.62M/83.2M [00:04<02:26, 551kB/s][A[A[A
+
+model.safetensors:   2%|▏         | 23.3M/988M [00:56<20:47, 773kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.2M/1.33G [00:53<28:50, 749kB/s][A[A
+
+
+
+
+flow.pt:  16%|█▋        | 219M/1.33G [00:53<06:43, 2.75MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 23.4M/988M [00:56<19:10, 839kB/s][A
+
+
+
+hift.pt:   3%|▎         | 2.72M/83.2M [00:04<02:09, 624kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.3M/1.33G [00:53<28:44, 752kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 220M/1.33G [00:53<07:16, 2.54MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 23.5M/988M [00:56<19:04, 843kB/s][A
+
+
+
+hift.pt:   3%|▎         | 2.80M/83.2M [00:04<02:08, 625kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.4M/1.33G [00:54<25:36, 844kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 220M/1.33G [00:53<06:21, 2.91MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 23.6M/988M [00:56<17:39, 910kB/s][A
+
+
+
+hift.pt:   3%|▎         | 2.88M/83.2M [00:04<02:01, 663kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.5M/1.33G [00:54<24:53, 868kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 220M/1.33G [00:53<05:51, 3.15MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 23.8M/988M [00:56<15:52, 1.01MB/s][A
+
+
+
+hift.pt:   4%|▎         | 3.00M/83.2M [00:04<01:44, 769kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.7M/1.33G [00:54<21:57, 984kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 221M/1.33G [00:53<05:20, 3.46MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 23.9M/988M [00:56<14:13, 1.13MB/s][A
+
+
+
+hift.pt:   4%|▎         | 3.11M/83.2M [00:04<01:34, 852kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.8M/1.33G [00:54<20:17, 1.07MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 221M/1.33G [00:53<05:02, 3.66MB/s][A[A[A[A
+
+model.safetensors:   2%|▏         | 24.1M/988M [00:56<13:40, 1.17MB/s][A
+
+
+
+hift.pt:   4%|▍         | 3.21M/83.2M [00:04<01:30, 887kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 222M/1.33G [00:53<05:01, 3.67MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 29.9M/1.33G [00:54<18:53, 1.14MB/s][A[A
+
+model.safetensors:   2%|▏         | 24.2M/988M [00:56<13:19, 1.20MB/s][A
+
+
+
+hift.pt:   4%|▍         | 3.34M/83.2M [00:04<01:22, 972kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 222M/1.33G [00:53<04:51, 3.79MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.1M/1.33G [00:54<18:14, 1.18MB/s][A[A
+
+model.safetensors:   2%|▏         | 24.3M/988M [00:57<13:25, 1.20MB/s][A
+
+
+
+hift.pt:   4%|▍         | 3.46M/83.2M [00:05<01:18, 1.01MB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 223M/1.33G [00:54<04:33, 4.05MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.2M/1.33G [00:54<17:31, 1.23MB/s][A[A
+
+model.safetensors:   2%|▏         | 24.5M/988M [00:57<12:50, 1.25MB/s][A
+
+
+
+hift.pt:   4%|▍         | 3.59M/83.2M [00:05<01:17, 1.03MB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 223M/1.33G [00:54<04:36, 4.00MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.4M/1.33G [00:54<17:13, 1.25MB/s][A[A
+
+model.safetensors:   2%|▏         | 24.6M/988M [00:57<12:48, 1.25MB/s][A
+
+
+
+hift.pt:   4%|▍         | 3.72M/83.2M [00:05<01:13, 1.09MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.5M/1.33G [00:54<17:04, 1.26MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 223M/1.33G [00:54<04:43, 3.91MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 24.7M/988M [00:57<13:18, 1.21MB/s][A
+
+
+
+hift.pt:   5%|▍         | 3.83M/83.2M [00:05<01:12, 1.10MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.6M/1.33G [00:54<17:25, 1.24MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 224M/1.33G [00:54<04:54, 3.75MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 24.9M/988M [00:57<13:12, 1.22MB/s][A
+
+
+
+hift.pt:   5%|▍         | 3.95M/83.2M [00:05<01:15, 1.06MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.8M/1.33G [00:55<17:45, 1.22MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 224M/1.33G [00:54<05:14, 3.51MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 25.0M/988M [00:57<13:38, 1.18MB/s][A
+
+
+
+hift.pt:   5%|▍         | 4.06M/83.2M [00:05<01:13, 1.08MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 30.9M/1.33G [00:55<17:26, 1.24MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 224M/1.33G [00:54<05:15, 3.50MB/s][A[A[A[A
+
+
+
+hift.pt:   5%|▌         | 4.19M/83.2M [00:05<01:09, 1.14MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.1M/988M [00:57<13:37, 1.18MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.0M/1.33G [00:55<16:37, 1.30MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 225M/1.33G [00:54<05:16, 3.49MB/s][A[A[A[A
+
+
+
+hift.pt:   5%|▌         | 4.32M/83.2M [00:05<01:08, 1.16MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.2M/988M [00:57<14:00, 1.15MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.2M/1.33G [00:55<19:11, 1.12MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 225M/1.33G [00:54<06:11, 2.97MB/s][A[A[A[A
+
+
+
+hift.pt:   5%|▌         | 4.46M/83.2M [00:05<01:18, 1.00MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.4M/988M [00:58<15:45, 1.02MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.3M/1.33G [00:55<19:43, 1.09MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 226M/1.33G [00:54<06:51, 2.68MB/s][A[A[A[A
+
+
+
+hift.pt:   5%|▌         | 4.57M/83.2M [00:06<01:27, 901kB/s] [A[A[A
+
+model.safetensors:   3%|▎         | 25.5M/988M [00:58<17:35, 912kB/s] [A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.4M/1.33G [00:55<21:23, 1.01MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 226M/1.33G [00:55<07:12, 2.55MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▌         | 4.67M/83.2M [00:06<01:27, 900kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.6M/988M [00:58<17:26, 920kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.5M/1.33G [00:55<20:51, 1.03MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 226M/1.33G [00:55<07:19, 2.51MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▌         | 4.77M/83.2M [00:06<01:29, 877kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.7M/988M [00:58<19:11, 836kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.7M/1.33G [00:55<22:43, 949kB/s] [A[A
+
+
+
+
+flow.pt:  17%|█▋        | 226M/1.33G [00:55<07:41, 2.39MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▌         | 4.86M/83.2M [00:06<01:28, 887kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.8M/988M [00:58<17:42, 905kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.8M/1.33G [00:56<20:53, 1.03MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 227M/1.33G [00:55<07:31, 2.44MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▌         | 4.98M/83.2M [00:06<01:24, 930kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 25.9M/988M [00:58<16:26, 975kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 31.9M/1.33G [00:56<20:44, 1.04MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 227M/1.33G [00:55<07:54, 2.32MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▌         | 5.09M/83.2M [00:06<01:20, 966kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.0M/988M [00:58<16:40, 962kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.0M/1.33G [00:56<21:48, 989kB/s] [A[A
+
+
+
+
+flow.pt:  17%|█▋        | 227M/1.33G [00:55<08:02, 2.28MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▋         | 5.21M/83.2M [00:06<01:18, 996kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.2M/988M [00:58<15:05, 1.06MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.2M/1.33G [00:56<20:06, 1.07MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 227M/1.33G [00:55<07:22, 2.49MB/s][A[A[A[A
+
+
+
+hift.pt:   6%|▋         | 5.37M/83.2M [00:06<01:06, 1.16MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.3M/988M [00:59<13:57, 1.15MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.3M/1.33G [00:56<19:02, 1.13MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 228M/1.33G [00:55<06:46, 2.71MB/s][A[A[A[A
+
+
+
+hift.pt:   7%|▋         | 5.57M/83.2M [00:06<00:56, 1.37MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.5M/988M [00:59<13:00, 1.23MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.4M/1.33G [00:56<17:52, 1.21MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 228M/1.33G [00:56<06:46, 2.71MB/s][A[A[A[A
+
+
+
+hift.pt:   7%|▋         | 5.77M/83.2M [00:07<00:51, 1.51MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.7M/988M [00:59<12:27, 1.29MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.6M/1.33G [00:56<17:54, 1.20MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 228M/1.33G [00:56<06:45, 2.71MB/s][A[A[A[A
+
+
+
+hift.pt:   7%|▋         | 5.93M/83.2M [00:07<00:55, 1.40MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.8M/988M [00:59<13:39, 1.17MB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.7M/1.33G [00:56<20:29, 1.05MB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 229M/1.33G [00:56<07:55, 2.32MB/s][A[A[A[A
+
+
+
+hift.pt:   7%|▋         | 6.08M/83.2M [00:07<01:06, 1.15MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 26.9M/988M [00:59<16:58, 944kB/s] [A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.8M/1.33G [00:57<24:19, 886kB/s] [A[A
+
+
+
+
+flow.pt:  17%|█▋        | 229M/1.33G [00:56<11:10, 1.64MB/s][A[A[A[A
+
+
+
+hift.pt:   7%|▋         | 6.21M/83.2M [00:07<01:29, 858kB/s] [A[A[A
+
+model.safetensors:   3%|▎         | 27.0M/988M [00:59<23:29, 682kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 32.9M/1.33G [00:57<34:24, 627kB/s][A[A
+
+
+
+hift.pt:   8%|▊         | 6.32M/83.2M [00:07<01:30, 854kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 229M/1.33G [00:56<13:02, 1.41MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 27.1M/988M [00:59<21:23, 749kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   2%|▏         | 33.0M/1.33G [00:57<30:38, 703kB/s][A[A
+
+
+
+hift.pt:   8%|▊         | 6.47M/83.2M [00:07<01:20, 953kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 229M/1.33G [00:56<10:54, 1.68MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 27.3M/988M [01:00<18:36, 860kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.2M/1.33G [00:57<26:14, 821kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 230M/1.33G [00:56<09:26, 1.94MB/s][A[A[A[A
+
+
+
+hift.pt:   8%|▊         | 6.63M/83.2M [00:08<01:11, 1.07MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.3M/1.33G [00:57<25:18, 852kB/s][A[A
+
+model.safetensors:   3%|▎         | 27.4M/988M [01:00<17:18, 925kB/s][A
+
+
+
+
+flow.pt:  17%|█▋        | 230M/1.33G [00:57<09:05, 2.02MB/s][A[A[A[A
+
+
+
+hift.pt:   8%|▊         | 6.77M/83.2M [00:08<01:10, 1.08MB/s][A[A[A
+
+model.safetensors:   3%|▎         | 27.5M/988M [01:00<17:25, 919kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.4M/1.33G [00:57<26:37, 809kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 230M/1.33G [00:57<09:06, 2.01MB/s][A[A[A[A
+
+
+
+hift.pt:   8%|▊         | 6.90M/83.2M [00:08<01:16, 1.00MB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.5M/1.33G [00:58<29:52, 721kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 230M/1.33G [00:57<10:27, 1.75MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 27.6M/988M [01:00<19:46, 810kB/s][A
+
+
+
+hift.pt:   8%|▊         | 7.01M/83.2M [00:08<01:20, 942kB/s] [A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 231M/1.33G [00:57<10:12, 1.79MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.5M/1.33G [00:58<29:30, 730kB/s][A[A
+
+model.safetensors:   3%|▎         | 27.7M/988M [01:00<20:09, 794kB/s][A
+
+
+
+hift.pt:   9%|▊         | 7.11M/83.2M [00:08<01:23, 907kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 231M/1.33G [00:57<10:20, 1.77MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.6M/1.33G [00:58<30:25, 708kB/s][A[A
+
+
+
+hift.pt:   9%|▊         | 7.21M/83.2M [00:08<01:24, 901kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 27.8M/988M [01:00<21:34, 742kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.7M/1.33G [00:58<31:05, 693kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 231M/1.33G [00:57<11:16, 1.62MB/s][A[A[A[A
+
+
+
+hift.pt:   9%|▉         | 7.31M/83.2M [00:08<01:31, 830kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 27.9M/988M [01:00<22:23, 714kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.8M/1.33G [00:58<35:20, 610kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 231M/1.33G [00:57<13:11, 1.39MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 28.0M/988M [01:01<23:35, 678kB/s][A
+
+
+
+hift.pt:   9%|▉         | 7.40M/83.2M [00:09<01:39, 759kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 33.9M/1.33G [00:58<28:35, 753kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 231M/1.33G [00:58<10:50, 1.69MB/s][A[A[A[A
+
+
+
+hift.pt:   9%|▉         | 7.55M/83.2M [00:09<01:21, 926kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.1M/988M [01:01<20:03, 798kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.0M/1.33G [00:58<26:05, 825kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 232M/1.33G [00:58<09:54, 1.85MB/s][A[A[A[A
+
+
+
+hift.pt:   9%|▉         | 7.68M/83.2M [00:09<01:16, 989kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.3M/988M [01:01<17:23, 920kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.1M/1.33G [00:58<26:31, 812kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 232M/1.33G [00:58<10:17, 1.78MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 28.4M/988M [01:01<17:43, 903kB/s][A
+
+
+
+hift.pt:   9%|▉         | 7.80M/83.2M [00:09<01:21, 929kB/s][A[A[A
+
+
+
+
+flow.pt:  17%|█▋        | 232M/1.33G [00:58<10:48, 1.69MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.2M/1.33G [00:59<27:35, 780kB/s][A[A
+
+
+
+hift.pt:   9%|▉         | 7.90M/83.2M [00:09<01:24, 890kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.5M/988M [01:01<19:06, 837kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.3M/1.33G [00:59<29:45, 724kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 232M/1.33G [00:58<12:17, 1.49MB/s][A[A[A[A
+
+
+
+hift.pt:  10%|▉         | 7.99M/83.2M [00:09<01:34, 799kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.6M/988M [01:01<22:07, 723kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.4M/1.33G [00:59<36:31, 589kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 232M/1.33G [00:58<14:39, 1.25MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 28.7M/988M [01:01<25:58, 616kB/s][A
+
+
+
+hift.pt:  10%|▉         | 8.09M/83.2M [00:09<01:57, 640kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.5M/1.33G [00:59<38:17, 562kB/s][A[A
+
+
+
+
+flow.pt:  17%|█▋        | 233M/1.33G [00:58<15:26, 1.18MB/s][A[A[A[A
+
+
+
+hift.pt:  10%|▉         | 8.17M/83.2M [00:10<02:05, 596kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.7M/988M [01:02<28:11, 567kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.5M/1.33G [00:59<39:58, 539kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<15:49, 1.15MB/s][A[A[A[A
+
+
+
+hift.pt:  10%|▉         | 8.26M/83.2M [00:10<02:01, 617kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.8M/988M [01:02<29:20, 545kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.6M/1.33G [00:59<41:23, 520kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<17:56, 1.02MB/s][A[A[A[A
+
+
+
+hift.pt:  10%|█         | 8.34M/83.2M [00:10<02:10, 576kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.7M/1.33G [00:59<42:13, 510kB/s][A[A
+
+model.safetensors:   3%|▎         | 28.9M/988M [01:02<33:11, 482kB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<19:17, 947kB/s] [A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.7M/1.33G [01:00<46:01, 468kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<20:36, 887kB/s][A[A[A[A
+
+
+
+hift.pt:  10%|█         | 8.40M/83.2M [00:10<02:40, 467kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 28.9M/988M [01:02<35:45, 447kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.8M/1.33G [01:00<46:32, 462kB/s][A[A
+
+
+
+hift.pt:  10%|█         | 8.47M/83.2M [00:10<02:31, 495kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 29.0M/988M [01:02<36:53, 433kB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<21:52, 835kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.8M/1.33G [01:00<53:29, 402kB/s][A[A
+
+
+
+hift.pt:  10%|█         | 8.53M/83.2M [00:10<02:39, 468kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<22:15, 820kB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 29.0M/988M [01:02<38:19, 417kB/s][A
+
+model.safetensors:   3%|▎         | 29.1M/988M [01:02<34:16, 466kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.9M/1.33G [01:00<50:08, 429kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 233M/1.33G [00:59<21:55, 833kB/s][A[A[A[A
+
+
+
+hift.pt:  10%|█         | 8.60M/83.2M [00:10<02:31, 493kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 29.2M/988M [01:03<25:36, 624kB/s][A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 34.9M/1.33G [01:00<45:52, 469kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [00:59<18:49, 970kB/s][A[A[A[A
+
+
+
+hift.pt:  10%|█         | 8.68M/83.2M [00:11<02:18, 539kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.0M/1.33G [01:00<45:26, 474kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<17:20, 1.05MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 29.4M/988M [01:03<17:48, 897kB/s][A
+
+
+
+hift.pt:  11%|█         | 8.76M/83.2M [00:11<02:07, 585kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.0M/1.33G [01:00<46:03, 467kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<17:19, 1.05MB/s][A[A[A[A
+
+model.safetensors:   3%|▎         | 29.5M/988M [01:03<16:16, 982kB/s][A
+
+
+
+hift.pt:  11%|█         | 8.83M/83.2M [00:11<02:06, 589kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<17:02, 1.07MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.1M/1.33G [01:00<45:56, 468kB/s][A[A
+
+model.safetensors:   3%|▎         | 29.7M/988M [01:03<15:12, 1.05MB/s][A
+
+
+
+hift.pt:  11%|█         | 8.90M/83.2M [00:11<02:16, 544kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.1M/1.33G [01:01<49:53, 431kB/s][A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<19:07, 954kB/s] [A[A[A[A
+
+model.safetensors:   3%|▎         | 29.8M/988M [01:03<16:46, 952kB/s] [A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.2M/1.33G [01:01<48:58, 439kB/s][A[A
+
+
+
+hift.pt:  11%|█         | 8.96M/83.2M [00:11<02:33, 483kB/s][A[A[A
+
+model.safetensors:   3%|▎         | 29.9M/988M [01:03<17:14, 927kB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<22:34, 808kB/s][A[A[A[A
+
+
+
+hift.pt:  11%|█         | 9.03M/83.2M [00:11<02:40, 462kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.2M/1.33G [01:01<55:28, 388kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.0M/988M [01:03<17:23, 918kB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<23:07, 789kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.3M/1.33G [01:01<50:49, 423kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.2M/988M [01:03<15:49, 1.01MB/s][A
+
+
+
+hift.pt:  11%|█         | 9.08M/83.2M [00:11<02:54, 424kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:00<23:49, 766kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.4M/1.33G [01:01<45:48, 470kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.3M/988M [01:04<14:52, 1.07MB/s][A
+
+
+
+hift.pt:  11%|█         | 9.12M/83.2M [00:12<02:56, 420kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 234M/1.33G [01:01<21:04, 865kB/s][A[A[A[A
+
+
+
+hift.pt:  11%|█         | 9.19M/83.2M [00:12<02:39, 465kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.4M/1.33G [01:01<49:09, 438kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.5M/988M [01:04<15:00, 1.06MB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<18:50, 968kB/s][A[A[A[A
+
+
+
+hift.pt:  11%|█         | 9.26M/83.2M [00:12<02:29, 495kB/s][A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.5M/1.33G [01:01<45:11, 476kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.6M/988M [01:04<14:02, 1.14MB/s][A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<18:36, 980kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.5M/1.33G [01:01<45:17, 475kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.7M/988M [01:04<14:35, 1.09MB/s][A
+
+
+
+hift.pt:  11%|█         | 9.34M/83.2M [00:12<02:25, 507kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<20:46, 878kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.6M/1.33G [01:02<47:26, 453kB/s][A[A
+
+model.safetensors:   3%|▎         | 30.9M/988M [01:04<13:55, 1.15MB/s][A
+
+
+
+hift.pt:  11%|█▏        | 9.40M/83.2M [00:12<02:18, 532kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<20:11, 903kB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.7M/1.33G [01:02<43:12, 498kB/s][A[A
+
+model.safetensors:   3%|▎         | 31.0M/988M [01:04<13:27, 1.18MB/s][A
+
+
+
+hift.pt:  11%|█▏        | 9.49M/83.2M [00:12<02:04, 592kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<17:34, 1.04MB/s][A[A[A[A
+
+
+flow.decoder.estimator.fp32.onnx:   3%|▎         | 35.7M/1.33G [01:02<40:18, 534kB/s][A[A
+
+model.safetensors:   3%|▎         | 31.1M/988M [01:04<12:53, 1.24MB/s][A
+
+
+
+hift.pt:  11%|█▏        | 9.57M/83.2M [00:12<01:53, 651kB/s][A[A[A
+
+
+
+
+flow.pt:  18%|█▊        | 235M/1.33G [01:01<16:33, 1.10MB/s][A[A[A[A
+✅ Process completed with exit code 0 (runtime: 2310.76s)
